@@ -806,6 +806,7 @@
            !document.getElementById('gallery-modal').classList.contains('hidden') ||
            !document.getElementById('save-modal').classList.contains('hidden') ||
            !document.getElementById('map-modal').classList.contains('hidden') ||
+           !document.getElementById('settings-modal').classList.contains('hidden') ||
            !document.getElementById('title-screen').classList.contains('hidden') ||
            !document.getElementById('ending-screen').classList.contains('hidden');
   }
@@ -1588,15 +1589,78 @@
     }
   }
 
-  // Block browser right-click context menu & image dragging ("복사하기/이미지 저장" 방지)
+  // Block browser right-click context menu, image dragging, & iPad double-tap/pinch zoom
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('dragstart', (e) => e.preventDefault());
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 300) {
+      e.preventDefault();
+    }
+    lastTouchEnd = now;
+  }, { passive: false });
 
-  // Virtual Joystick setup
+  // Control Layout Settings (persisted in localStorage)
+  const DEFAULT_CTRL_CFG = { swapSides: false, swapActions: false, scale: 1, vAlign: 'bottom', forceShow: 'auto' };
+  let ctrlCfg = { ...DEFAULT_CTRL_CFG };
+  try {
+    const rawCfg = localStorage.getItem('bugwang_ctrl_cfg');
+    if (rawCfg) ctrlCfg = { ...DEFAULT_CTRL_CFG, ...JSON.parse(rawCfg) };
+  } catch {}
+
   const touchControls = document.getElementById('touch-controls');
-  if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 860) {
-    touchControls.classList.remove('hidden');
+  const touchActionsEl = document.querySelector('#touch-controls .touch-actions');
+
+  function applyCtrlCfg() {
+    touchControls.classList.toggle('swap-sides', !!ctrlCfg.swapSides);
+    touchActionsEl.classList.toggle('swap-actions', !!ctrlCfg.swapActions);
+    touchControls.classList.toggle('overlay-mode', ctrlCfg.vAlign === 'overlay');
+    const sc = Number(ctrlCfg.scale) || 1;
+    touchControls.style.transform = sc === 1 ? '' : `scale(${sc})`;
+    touchControls.style.transformOrigin = 'center top';
+
+    const isMobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 860;
+    if (ctrlCfg.forceShow === 'on' || (ctrlCfg.forceShow === 'auto' && isMobile)) {
+      touchControls.classList.remove('hidden');
+    } else if (ctrlCfg.forceShow === 'auto' && !isMobile) {
+      touchControls.classList.add('hidden');
+    }
+
+    document.querySelectorAll('.cfg-btn').forEach((btn) => {
+      const k = btn.dataset.cfg;
+      const v = btn.dataset.val;
+      const cur = String(ctrlCfg[k]);
+      btn.classList.toggle('active', cur === v);
+    });
   }
+
+  document.querySelectorAll('.cfg-btn').forEach((btn) => {
+    btn.onclick = () => {
+      const k = btn.dataset.cfg;
+      let v = btn.dataset.val;
+      if (v === 'true') v = true;
+      else if (v === 'false') v = false;
+      else if (k === 'scale') v = parseFloat(v);
+      ctrlCfg[k] = v;
+      try { localStorage.setItem('bugwang_ctrl_cfg', JSON.stringify(ctrlCfg)); } catch {}
+      applyCtrlCfg();
+    };
+  });
+
+  document.getElementById('btn-settings').onclick = () => {
+    applyCtrlCfg();
+    document.getElementById('settings-modal').classList.remove('hidden');
+  };
+
+  document.getElementById('btn-reset-ctrl').onclick = () => {
+    ctrlCfg = { ...DEFAULT_CTRL_CFG };
+    try { localStorage.removeItem('bugwang_ctrl_cfg'); } catch {}
+    applyCtrlCfg();
+  };
+
+  applyCtrlCfg();
   document.getElementById('btn-pad-toggle').onclick = () => {
     touchControls.classList.toggle('hidden');
   };
@@ -1702,7 +1766,7 @@
     }
 
     if (e.code === 'Escape') {
-      ['inventory-modal', 'keypad-modal', 'breaker-modal', 'valve-modal', 'gallery-modal', 'save-modal', 'map-modal'].forEach(id => {
+      ['inventory-modal', 'keypad-modal', 'breaker-modal', 'valve-modal', 'gallery-modal', 'save-modal', 'map-modal', 'settings-modal'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       return;

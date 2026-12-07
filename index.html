@@ -13,7 +13,7 @@
   <meta name="twitter:title" content="부광고 탈출하기" />
   <meta name="twitter:description" content="밤 11시, 야간자율학습 도중 눈을 떴다. 단서를 모아 부광고를 탈출하라." />
   <meta name="twitter:image" content="/assets/title_bg.jpg" />
-  <link rel="stylesheet" href="css/style.css?v=19" />
+  <link rel="stylesheet" href="css/style.css?v=20" />
 </head>
 <body>
   <div id="game-wrapper">
@@ -168,6 +168,7 @@
             <button id="btn-start-new" class="menu-btn primary">▶ 처음부터 시작</button>
             <button id="btn-continue" class="menu-btn" disabled>⏯ 이어하기</button>
             <button id="btn-endings" class="menu-btn">🏆 엔딩 도감 (<span id="ending-gallery-count">0</span>/6)</button>
+            <button id="btn-settings" class="menu-btn">⚙️ 조작 / 패드 설정</button>
           </div>
           <div class="controls-help">
             <span><strong>이동</strong>: WASD / 방향키</span>
@@ -210,6 +211,55 @@
             </div>
             <div id="school-map-tree" class="school-map-tree"></div>
           </div>
+        </div>
+      </div>
+
+      <!-- Touch Controls Settings Modal -->
+      <div id="settings-modal" class="modal hidden">
+        <div class="rpg-window modal-box" style="width:460px;">
+          <div class="modal-header">
+            <h2>⚙️ 모바일 조이스틱 &amp; 버튼 설정</h2>
+            <button class="close-btn" data-close="settings-modal">✕</button>
+          </div>
+          <div class="settings-body">
+            <div class="setting-row">
+              <span>조이스틱 / 버튼 좌우 위치</span>
+              <div class="setting-opts">
+                <button class="hud-btn cfg-btn" data-cfg="swapSides" data-val="false">조이스틱 왼쪽</button>
+                <button class="hud-btn cfg-btn" data-cfg="swapSides" data-val="true">조이스틱 오른쪽</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span>달리기 / 조사 버튼 순서</span>
+              <div class="setting-opts">
+                <button class="hud-btn cfg-btn" data-cfg="swapActions" data-val="false">달리기 · 조사</button>
+                <button class="hud-btn cfg-btn" data-cfg="swapActions" data-val="true">조사 · 달리기</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span>패드 크기</span>
+              <div class="setting-opts">
+                <button class="hud-btn cfg-btn" data-cfg="scale" data-val="0.85">작게</button>
+                <button class="hud-btn cfg-btn" data-cfg="scale" data-val="1">보통</button>
+                <button class="hud-btn cfg-btn" data-cfg="scale" data-val="1.15">크게</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span>패드 세로 위치</span>
+              <div class="setting-opts">
+                <button class="hud-btn cfg-btn" data-cfg="vAlign" data-val="bottom">기본(하단)</button>
+                <button class="hud-btn cfg-btn" data-cfg="vAlign" data-val="overlay">화면 위 겹치기</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span>기본 표시 여부</span>
+              <div class="setting-opts">
+                <button class="hud-btn cfg-btn" data-cfg="forceShow" data-val="auto">자동(모바일)</button>
+                <button class="hud-btn cfg-btn" data-cfg="forceShow" data-val="on">항상 켜기</button>
+              </div>
+            </div>
+          </div>
+          <button id="btn-reset-ctrl" class="hud-btn" style="align-self:flex-end;border-color:#991b1b;">기본값 복원</button>
         </div>
       </div>
 
@@ -256,8 +306,8 @@
     </footer>
   </div>
 
-  <script src="js/audio.js?v=19"></script>
-  <script src="js/maps.js?v=19"></script>
-  <script src="js/game.js?v=19"></script>
+  <script src="js/audio.js?v=20"></script>
+  <script src="js/maps.js?v=20"></script>
+  <script src="js/game.js?v=20"></script>
 </body>
 </html>

@@ -15,6 +15,14 @@
   margin: 0;
   padding: 0;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+html, body {
+  touch-action: manipulation;
+  overscroll-behavior: none;
 }
 
 body {
@@ -380,8 +388,54 @@ body {
 
 #gallery-modal,
 #save-modal,
-#map-modal {
+#map-modal,
+#settings-modal {
   z-index: 50;
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: #111729;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.setting-opts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cfg-btn.active {
+  background: #273454;
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+}
+
+#touch-controls.swap-sides {
+  flex-direction: row-reverse;
+}
+
+#touch-controls .touch-actions.swap-actions {
+  flex-direction: row-reverse;
+}
+
+#touch-controls.overlay-mode {
+  margin-top: -124px;
+  position: relative;
+  z-index: 15;
+  background: rgba(14, 17, 28, 0.58);
 }
 
 .map-modal-body {
