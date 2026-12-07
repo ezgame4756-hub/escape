@@ -18,7 +18,7 @@
   <meta name="twitter:title" content="부광고 탈출하기" />
   <meta name="twitter:description" content="밤 11시, 야간자율학습 도중 눈을 떴다. 단서를 모아 부광고를 탈출하라." />
   <meta name="twitter:image" content="https://escape-swart-nu.vercel.app/assets/title_bg.jpg" />
-  <link rel="stylesheet" href="css/style.css?v=21" />
+  <link rel="stylesheet" href="css/style.css?v=22" />
 </head>
 <body>
   <div id="game-wrapper">
@@ -41,6 +41,11 @@
           <span class="stat-label">단서</span>
           <span id="clue-count" class="clue-badge">0 / 6</span>
         </div>
+        <div class="stat-item" title="공포도 (어둠/괴물 근처에서 상승)">
+          <span class="stat-label">공포</span>
+          <span id="fear-badge" class="clue-badge" style="color:#f87171;">0%</span>
+        </div>
+        <div id="boost-badge" class="clue-badge hidden" style="color:#fde047;" title="손전등 배터리 강화 남은 시간">🔦 0s</div>
       </div>
       <div class="hud-actions">
         <button id="btn-map" class="hud-btn" title="학교 전체 지도 & 현재 위치 (G)">🗺️ 지도 (G)</button>
@@ -54,6 +59,13 @@
     <!-- Main Game Canvas Area -->
     <main id="viewport">
       <canvas id="game-canvas" width="800" height="560"></canvas>
+
+      <!-- Current Goal Tracker & Toast -->
+      <div id="goal-banner" class="hidden">🎯 <span id="goal-text">교실을 조사해 밖으로 나가자</span></div>
+      <div id="toast-msg" class="hidden"></div>
+
+      <!-- Talisman Flash Overlay -->
+      <div id="talisman-flash" class="hidden"></div>
 
       <!-- Hiding Overlay -->
       <div id="hiding-overlay" class="hidden">
@@ -181,7 +193,7 @@
           <div class="title-buttons">
             <button id="btn-start-new" class="menu-btn primary">▶ 처음부터 시작</button>
             <button id="btn-continue" class="menu-btn" disabled>⏯ 이어하기</button>
-            <button id="btn-endings" class="menu-btn">🏆 엔딩 도감 (<span id="ending-gallery-count">0</span>/6)</button>
+            <button id="btn-endings" class="menu-btn">🏆 엔딩 도감 (<span id="ending-gallery-count">0</span>/9)</button>
             <button id="btn-settings" class="menu-btn">⚙️ 조작 / 패드 설정</button>
           </div>
           <div class="controls-help">
@@ -272,6 +284,13 @@
                 <button class="hud-btn cfg-btn" data-cfg="forceShow" data-val="on">항상 켜기</button>
               </div>
             </div>
+            <div class="setting-row">
+              <span>전체 사운드 볼륨</span>
+              <div class="setting-opts" style="align-items:center;">
+                <input id="volume-slider" type="range" min="0" max="100" value="100" style="width:120px;accent-color:#ffb703;" />
+                <span id="volume-val" style="min-width:34px;text-align:right;font-size:12px;">100%</span>
+              </div>
+            </div>
           </div>
           <button id="btn-reset-ctrl" class="hud-btn" style="align-self:flex-end;border-color:#991b1b;">기본값 복원</button>
         </div>
@@ -320,8 +339,8 @@
     </footer>
   </div>
 
-  <script src="js/audio.js?v=21"></script>
-  <script src="js/maps.js?v=21"></script>
-  <script src="js/game.js?v=21"></script>
+  <script src="js/audio.js?v=22"></script>
+  <script src="js/maps.js?v=22"></script>
+  <script src="js/game.js?v=22"></script>
 </body>
 </html>

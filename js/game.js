@@ -68,6 +68,30 @@
       title: '엔딩 6: 부광고의 진실, 그리고 새벽',
       showImg: false,
       text: '6개의 진실의 쪽지와 [봉인된 기록 테이프]를 모아\n신관 2층 강당 방송실에 1998년의 진실을 울려 퍼뜨렸다!\n\n교문을 나서는 순간, 동이 터오는 새벽 하늘 아래\n본관 창가의 검은 패딩 남자도, 운동장의 김철수 경비아저씨도\n서로를 향해 조용히 고개를 숙인 뒤 아침 햇살 속으로 평온히 사라져 갔다.'
+    },
+    senior_twist: {
+      id: 'senior_twist',
+      type: 'true',
+      badge: 'TWIST ENDING',
+      title: '엔딩 7: 김성호 선배와 맞이한 새벽... 그런데?',
+      showImg: false,
+      text: '교문을 나서며 뒤를 돌아보니, 김성호 선배가 새벽 햇살 아래 조용히 웃고 있었다.\n"고마워, 후배야. 덕분에 28년 만에 드디어 졸업할 수 있겠네."\n그 순간 깨달았다. 선배의 발밑엔 그림자도, 흙바닥 위의 발자국도 없었다...\n\n1998년 실종자 명단에 있던 그 이름처럼, 선배는 웃으며 아침 빛 속으로 흩어졌다.'
+    },
+    hidden_exorcism: {
+      id: 'hidden_exorcism',
+      type: 'true',
+      badge: 'HIDDEN ENDING',
+      title: '엔딩 8: 동아리 부장의 퇴마',
+      showImg: false,
+      text: '[오컬트 부적]을 온전히 지켜낸 채 1학년 후배 박민수, 김성호 선배, 그리고 진실 방송까지 모두 완수했다!\n교문 앞에서 부적이 찬란한 금빛을 발하며 부광고 전체를 뒤덮었던 1998년의 저주를 완전히 정화했다.\n\n동이 터오는 교정 위, 이제 다시는 밤 11시에 문이 잠기는 일은 없을 것이다.'
+    },
+    bad_ghost_2_4: {
+      id: 'bad_ghost_2_4',
+      type: 'bad',
+      badge: 'BAD ENDING 3',
+      title: '엔딩 9: 2-4반의 빈 자리',
+      showImg: false,
+      text: '2학년 4반 한가운데, 아무도 없어야 할 13번 빈자리를 들여다본 순간\n싸늘한 손목이 내 어깨를 꽉 붙잡았다.\n\n"어머... 너도 내 옆자리가 마음에 들었구나? 이제 여기서 영원히 같이 자습하자..."\n다음 날 아침, 2-4반의 공석이 하나 더 늘어났다.'
     }
   };
 
@@ -101,6 +125,8 @@
         maxHp: 3,
         stamina: 100,
         exhausted: false,
+        fear: 0,
+        flashlightBoost: 0,
         invulnTimer: 0
       },
       monster: {
@@ -112,6 +138,7 @@
         walkTimer: 0,
         chasing: false,
         loseSightTimer: 0,
+        stunTimer: 0,
         patrolTarget: null,
         pauseTimer: 0,
         pendingFollow: null
@@ -134,6 +161,11 @@
         officeSafeOpen: false,
         valveSolved: false,
         gotTruthEvidence: false,
+        gotTalisman: false,
+        read24Roster: false,
+        readSeniorTwist: false,
+        savedSenior: false,
+        savedJunior: false,
         lastFloor: '4f'
       }
     };
@@ -228,6 +260,7 @@
     document.getElementById('cutin-overlay').classList.add('hidden');
     document.getElementById('blackout-overlay').classList.add('hidden');
     document.getElementById('guard-cutscene').classList.add('hidden');
+    document.getElementById('goal-banner').classList.add('hidden');
     document.getElementById('title-screen').classList.add('hidden');
     updateHud();
     return true;
@@ -309,11 +342,22 @@
     document.getElementById('btn-continue').disabled = !hasSave;
   }
 
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast-msg');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+  }
+
   // Inventory & Clues
   function addItem(id) {
     if (!state.items.includes(id)) {
       state.items.push(id);
       window.soundEngine.playPickup();
+      if (ITEMS[id]) showToast(`+ ${ITEMS[id].icon} ${ITEMS[id].name} 획득!`);
     }
   }
 
@@ -324,8 +368,19 @@
   function addClue(id) {
     if (!state.clues.includes(id)) {
       state.clues.push(id);
+      if (CLUES[id]) showToast(`📝 ${CLUES[id].title} 기록됨`);
       updateHud();
     }
+  }
+
+  function useBattery() {
+    const idx = state.items.indexOf('battery');
+    if (idx !== -1) state.items.splice(idx, 1);
+    state.player.flashlightBoost = 35;
+    state.player.fear = Math.max(0, (state.player.fear || 0) - 25);
+    window.soundEngine.playPickup();
+    updateHud();
+    showDialogue('나', '예비 배터리를 끼웠다! 35초 동안 손전등이 훨씬 밝아지고 마음이 진정된다.');
   }
 
   function heal(amount) {
@@ -348,6 +403,7 @@
       p.stamina = Math.min(100, p.stamina + stmGain);
       if (stmGain >= 100) p.exhausted = false;
     }
+    p.fear = Math.max(0, (p.fear || 0) - 20);
     window.soundEngine.playPickup();
     updateHud();
     showDialogue('나', msg);
@@ -379,6 +435,32 @@
     stmBar.style.width = `${Math.max(0, state.player.stamina)}%`;
     stmBar.classList.toggle('exhausted', !!state.player.exhausted);
     document.getElementById('clue-count').textContent = `${state.clues.length} / 6`;
+
+    const fearEl = document.getElementById('fear-badge');
+    if (fearEl) fearEl.textContent = `${Math.round(state.player.fear || 0)}%`;
+    const boostEl = document.getElementById('boost-badge');
+    if (boostEl) {
+      const b = Math.ceil(state.player.flashlightBoost || 0);
+      boostEl.classList.toggle('hidden', b <= 0);
+      boostEl.textContent = `🔦 ${b}s`;
+    }
+    updateGoalBanner();
+  }
+
+  function updateGoalBanner() {
+    const banner = document.getElementById('goal-banner');
+    const txt = document.getElementById('goal-text');
+    if (!banner || !txt || !state || !state.running) return;
+    banner.classList.remove('hidden');
+
+    if (!state.flags.classroomLockerOpen) txt.textContent = '2-1반 책상·칠판·교탁을 조사해 사물함 열기';
+    else if (!hasItem('stairs_key')) txt.textContent = '4층 2-7반 교실에서 [중앙 계단 열쇠] 찾기';
+    else if (!hasItem('office_key')) txt.textContent = '2층 미술실 석고상 퍼즐 풀어 [교무실 열쇠] 얻기';
+    else if (!state.flags.powerRestored) txt.textContent = '1층 중앙 배전반 전력 복구하기';
+    else if (!state.flags.guardSacrificed) txt.textContent = '교무실·지하실 조사 후 본관 1층 정문으로 나가기';
+    else if (!hasItem('gate_key')) txt.textContent = '운동장 건너편 신관(1F→2F→3F 관중석)에서 [교문 마스터키] 찾기';
+    else if (hasItem('truth_evidence') && !state.flags.truthBroadcast) txt.textContent = '신관 2층 강당 방송실에서 기록 테이프 재생하기';
+    else txt.textContent = '신관 옆 부광고 교문으로 탈출하기!';
   }
 
   // Map Transitions
@@ -726,6 +808,20 @@
 
     const choices = [];
     if (hasItem('gate_key')) {
+      const canHidden = hasItem('talisman') && state.flags.truthBroadcast && state.flags.savedJunior && state.clues.length >= 6;
+      if (canHidden) {
+        choices.push({
+          label: '부적과 진실 방송, 동료들과 함께 저주를 완전히 봉인한다 (히든 엔딩)',
+          action: () => triggerEnding('hidden_exorcism')
+        });
+      }
+      if (state.flags.savedSenior) {
+        choices.push({
+          label: '김성호 선배와 함께 교문을 나선다 (반전 엔딩)',
+          action: () => triggerEnding('senior_twist')
+        });
+      }
+
       let label = '교문 마스터키로 문을 열고 탈출한다 (노멀 엔딩)';
       if (state.flags.truthBroadcast && state.clues.length >= 6) {
         label = '교문 마스터키로 문을 열고 새벽을 맞이한다 (트루 엔딩)';
@@ -765,6 +861,7 @@
     document.getElementById('cutin-overlay').classList.add('hidden');
     document.getElementById('blackout-overlay').classList.add('hidden');
     document.getElementById('guard-cutscene').classList.add('hidden');
+    document.getElementById('goal-banner').classList.add('hidden');
     closeDialogue();
     window.soundEngine.stopBgm();
     if (ENDINGS[endingId].type === 'true') window.soundEngine.playEndingChime(true);
@@ -935,6 +1032,16 @@
     const map = MAPS[state.mapId];
     const p = state.player;
     if (p.invulnTimer > 0) p.invulnTimer -= dt;
+    if (p.flashlightBoost > 0) p.flashlightBoost = Math.max(0, p.flashlightBoost - dt);
+
+    // Fear level update
+    if (state.monster.active && state.monster.chasing) {
+      p.fear = Math.min(100, (p.fear || 0) + 12 * dt);
+    } else if (map.darkness >= 0.7 && !state.hiding && p.flashlightBoost <= 0) {
+      p.fear = Math.min(100, (p.fear || 0) + 2.2 * dt);
+    } else {
+      p.fear = Math.max(0, (p.fear || 0) - 5.5 * dt);
+    }
 
     let playerSprinting = false;
     if (!state.hiding) {
@@ -1018,6 +1125,12 @@
 
     // Monster AI
     if (m.active) {
+      if (m.stunTimer > 0) {
+        m.stunTimer = Math.max(0, m.stunTimer - dt);
+        setChaseMode(false);
+        updateHud();
+        return;
+      }
       const dist = Math.hypot(p.x - m.x, p.y - m.y);
       const canSee = !state.hiding && hasLineOfSight(map, m.x, m.y, p.x, p.y);
       const detectRadius = playerSprinting ? 310 : 230;
@@ -1085,6 +1198,26 @@
   function handleMonsterHit() {
     if (state.respawning) return;
     const p = state.player;
+
+    // Talisman auto-defense!
+    if (hasItem('talisman')) {
+      const idx = state.items.indexOf('talisman');
+      if (idx !== -1) state.items.splice(idx, 1);
+      p.invulnTimer = 3.2;
+      state.monster.stunTimer = 3.5;
+      state.monster.chasing = false;
+      setChaseMode(false);
+      window.soundEngine.playTalisman();
+      const flash = document.getElementById('talisman-flash');
+      if (flash) {
+        flash.classList.remove('hidden');
+        setTimeout(() => flash.classList.add('hidden'), 700);
+      }
+      showToast('🧿 오컬트 부적이 발동해 괴물을 경직시켰다!');
+      updateHud();
+      return;
+    }
+
     p.hp -= 1;
     p.invulnTimer = 3.0;
     window.soundEngine.playDamage();
@@ -1225,6 +1358,15 @@
       ctx.drawImage(guardSheet, 1 * 128, 5 * 160, 128, 160, gx - 24, gy - 44, 48, 60);
     }
 
+    // Draw other story NPCs
+    if (state.mapId === 'classroom_2_4') {
+      drawNpcCharacter(6 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#6b21a8', '#e9d5ff', '여학생?');
+    } else if (state.mapId === 'classroom_3_3') {
+      drawNpcCharacter(9 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#1e40af', '#fde68a', '김성호');
+    } else if (state.mapId === 'classroom_1_3') {
+      drawNpcCharacter(6 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#0f766e', '#fef08a', '박민수');
+    }
+
     // Draw Player (if not hiding)
     if (!state.hiding) {
       drawPlayer(state.player);
@@ -1257,13 +1399,36 @@
     // Darkness & Flashlight vignette
     const pScreenX = state.player.x + camX;
     const pScreenY = state.player.y + camY;
-    const lightRadius = state.hiding ? 95 : 260;
-    const grad = ctx.createRadialGradient(pScreenX, pScreenY, 55, pScreenX, pScreenY, lightRadius);
+    const boosted = (state.player.flashlightBoost || 0) > 0;
+    const lightRadius = state.hiding ? 95 : (boosted ? 400 : 260);
+    const darkFactor = boosted ? map.darkness * 0.45 : map.darkness;
+    const grad = ctx.createRadialGradient(pScreenX, pScreenY, boosted ? 110 : 55, pScreenX, pScreenY, lightRadius);
     grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    grad.addColorStop(0.65, `rgba(4, 6, 12, ${map.darkness * 0.5})`);
-    grad.addColorStop(1, `rgba(2, 3, 8, ${map.darkness * 0.85})`);
+    grad.addColorStop(0.65, `rgba(4, 6, 12, ${darkFactor * 0.5})`);
+    grad.addColorStop(1, `rgba(2, 3, 8, ${darkFactor * 0.85})`);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function drawNpcCharacter(x, y, coatColor, skinColor, nameTag) {
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 14, 10, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = coatColor;
+    ctx.fillRect(x - 9, y - 10, 18, 18);
+    ctx.fillStyle = skinColor;
+    ctx.beginPath();
+    ctx.arc(x, y - 16, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath();
+    ctx.arc(x, y - 19, 9, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(nameTag, x, y - 30);
   }
 
   function drawPlayer(p) {
@@ -1359,7 +1524,12 @@
       ctx.fillRect(x - 14, y - 28, 28, 42);
     }
 
-    if (m.chasing) {
+    if (m.stunTimer > 0) {
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡ 경직!', x, y - 48);
+    } else if (m.chasing) {
       ctx.fillStyle = '#ef4444';
       ctx.font = 'bold 20px sans-serif';
       ctx.textAlign = 'center';
@@ -1404,7 +1574,7 @@
             useBtn.classList.remove('hidden');
             useBtn.onclick = () => {
               modal.classList.add('hidden');
-              it.onUse({ useHealItem, useRadio });
+              it.onUse({ useHealItem, useRadio, useBattery });
             };
           } else {
             useBtn.classList.add('hidden');
@@ -1471,9 +1641,9 @@
 
     // School overview zones
     const zones = [
-      { title: '본관 5층 (3학년동)', ids: ['hallway_5f', 'classroom_3_1'], desc: '3-1반(과학동 출입카드), 5층 자습실' },
-      { title: '본관 4층 (2학년동)', ids: ['classroom_2_1', 'hallway_4f', 'classroom_2_7', 'study_4f'], desc: '2-1반(시작)~2-7반, 4층 자습실' },
-      { title: '본관 3층 (1학년·과학동)', ids: ['hallway_3f', 'classroom_1_1', 'physics_lab', 'chem_lab'], desc: '1-1반, 3층 자습실, 물리지학실, 생명화학실' },
+      { title: '본관 5층 (3학년동)', ids: ['hallway_5f', 'classroom_3_1', 'classroom_3_3', 'study_5f'], desc: '3-1반, 3-3반(김성호 선배), 5층 자습실' },
+      { title: '본관 4층 (2학년동)', ids: ['classroom_2_1', 'hallway_4f', 'classroom_2_4', 'classroom_2_7', 'study_4f'], desc: '2-1반~2-7반, 2-4반(괴담), 4층 자습실' },
+      { title: '본관 3층 (1학년·과학동)', ids: ['hallway_3f', 'classroom_1_1', 'classroom_1_3', 'study_3f', 'physics_lab', 'chem_lab'], desc: '1-1반, 1-3반(박민수), 3층 자습실, 물리지학·생명화학실' },
       { title: '본관 2층 (예체능·과학동)', ids: ['hallway_2f', 'art_room', 'infirmary', 'restroom_2f', 'digital_lab', 'info_lab', 'smart_lab'], desc: '미술실, 보건실, 디지털/정보/지능형과학실' },
       { title: '본관 1층 & 지하', ids: ['hallway_1f', 'teachers_office', 'basement'], desc: '현관 로비(경비아저씨), 교무실, 지하 보일러실' },
       { title: '야외 운동장 · 신관 · 교문', ids: ['playground', 'annex_1f', 'annex_2f', 'annex_3f'], desc: '운동장, 신관(체육비품실·강당·관중석), 교문' }
@@ -1564,6 +1734,7 @@
     document.getElementById('cutin-overlay').classList.add('hidden');
     document.getElementById('blackout-overlay').classList.add('hidden');
     document.getElementById('guard-cutscene').classList.add('hidden');
+    document.getElementById('goal-banner').classList.add('hidden');
     document.getElementById('title-screen').classList.add('hidden');
     updateHud();
     showDialogue('나', '으음... 야자 시간에 잠깐 졸았나?\n시계는 밤 11시... 아무도 없고 교실 문도 잠겨 있다.\n일단 내 책상과 칠판, 사물함을 조사해서 밖으로 나가자.');
@@ -1586,6 +1757,7 @@
     document.getElementById('cutin-overlay').classList.add('hidden');
     document.getElementById('blackout-overlay').classList.add('hidden');
     document.getElementById('guard-cutscene').classList.add('hidden');
+    document.getElementById('goal-banner').classList.add('hidden');
     document.getElementById('ending-screen').classList.add('hidden');
     document.getElementById('title-screen').classList.remove('hidden');
     updateTitleGalleryCount();
@@ -1620,6 +1792,7 @@
         setChaseMode,
         tryMainBuildingExit,
         trySchoolGate,
+        triggerEnding,
         toggleHide
       });
     }
@@ -1638,18 +1811,35 @@
     lastTouchEnd = now;
   }, { passive: false });
 
-  // Control Layout Settings (persisted in localStorage)
-  const DEFAULT_CTRL_CFG = { swapSides: false, swapActions: false, scale: 1, vAlign: 'bottom', forceShow: 'auto' };
+  // Control Layout & Audio Settings (persisted in localStorage)
+  const DEFAULT_CTRL_CFG = { swapSides: false, swapActions: false, scale: 1, vAlign: 'bottom', forceShow: 'auto', volume: 100 };
   let ctrlCfg = { ...DEFAULT_CTRL_CFG };
   try {
     const rawCfg = localStorage.getItem('bugwang_ctrl_cfg');
     if (rawCfg) ctrlCfg = { ...DEFAULT_CTRL_CFG, ...JSON.parse(rawCfg) };
   } catch {}
 
+  const volSlider = document.getElementById('volume-slider');
+  const volVal = document.getElementById('volume-val');
+  if (volSlider) {
+    volSlider.oninput = () => {
+      ctrlCfg.volume = Number(volSlider.value);
+      volVal.textContent = `${ctrlCfg.volume}%`;
+      window.soundEngine.setVolume(ctrlCfg.volume / 100);
+      try { localStorage.setItem('bugwang_ctrl_cfg', JSON.stringify(ctrlCfg)); } catch {}
+    };
+  }
+
   const touchControls = document.getElementById('touch-controls');
   const touchActionsEl = document.querySelector('#touch-controls .touch-actions');
 
   function applyCtrlCfg() {
+    if (volSlider && volVal) {
+      const v = ctrlCfg.volume !== undefined ? Number(ctrlCfg.volume) : 100;
+      volSlider.value = v;
+      volVal.textContent = `${v}%`;
+      window.soundEngine.setVolume(v / 100);
+    }
     touchControls.classList.toggle('swap-sides', !!ctrlCfg.swapSides);
     touchActionsEl.classList.toggle('swap-actions', !!ctrlCfg.swapActions);
     touchControls.classList.toggle('overlay-mode', ctrlCfg.vAlign === 'overlay');

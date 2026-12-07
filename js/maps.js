@@ -113,6 +113,32 @@ const ITEMS = {
     name: '봉인된 기록 테이프',
     icon: '📼',
     desc: '1998년 부광고의 진실이 담긴 녹음 테이프. 신관 2층 강당 방송실에서 재생할 수 있다.'
+  },
+  talisman: {
+    id: 'talisman',
+    name: '오컬트 부적',
+    icon: '🧿',
+    desc: '[자동 발동] 소지 중 괴물에게 잡히면 1회 피해를 막고 괴물을 3.5초간 경직시킨다. (미소모 시 히든 엔딩 조건!)'
+  },
+  battery: {
+    id: 'battery',
+    name: '손전등 예비 배터리',
+    icon: '🔦',
+    usable: true,
+    desc: '[사용 가능] 35초 동안 손전등 시야가 대폭 넓어지고 공포도가 25% 감소한다.',
+    onUse: (g) => g.useBattery()
+  },
+  crowbar: {
+    id: 'crowbar',
+    name: '녹슨 빠루',
+    icon: '🔧',
+    desc: '단단히 잠긴 동아리실이나 낡은 자물쇠를 강제로 뜯을 수 있는 공구.'
+  },
+  club_key: {
+    id: 'club_key',
+    name: '1-3반 동아리실 열쇠',
+    icon: '🗝️',
+    desc: '3층 1-3반(방송반·오컬트 동아리실) 문을 여는 열쇠. 김성호 선배에게서 받았다.'
   }
 };
 
@@ -276,7 +302,7 @@ const MAPS = {
       { x: 7, y: 1, label: '2-1반 교실 문', onInteract: (g) => g.changeMap('classroom_2_1', 14, 2, 'down') },
       { x: 10, y: 1, label: '2-2반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('2-2반', '안쪽에서 걸어 잠겨 있다.'); } },
       { x: 13, y: 1, label: '2-3반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('2-3반', '굳게 잠겨 있다.'); } },
-      { x: 16, y: 1, label: '2-4반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('2-4반', '문이 열리지 않는다.'); } },
+      { x: 16, y: 1, label: '2-4반 교실 문 (열림)', onInteract: (g) => g.changeMap('classroom_2_4', 3, 7, 'up') },
       { x: 19, y: 1, label: '2-5반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('2-5반', '문이 잠겨 있다.'); } },
       { x: 22, y: 1, label: '2-6반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('2-6반', '문이 잠겨 있다. 옆 2-7반으로 가보자.'); } },
       { x: 25, y: 1, label: '2-7반 교실 문', onInteract: (g) => g.changeMap('classroom_2_7', 3, 9, 'up') },
@@ -440,19 +466,11 @@ const MAPS = {
       { x: 3, y: 8, label: '청소도구함 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 6, y: 1, label: '3-1반 교실 문', onInteract: (g) => g.changeMap('classroom_3_1', 3, 7, 'up') },
       { x: 10, y: 1, label: '3-2반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('3-2반', '수능 D-day 문구만 붙어 있고 문은 잠겨 있다.'); } },
-      { x: 18, y: 1, label: '3-3반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('3-3반', '문이 잠겨 있다.'); } },
+      { x: 18, y: 1, label: '3-3반 교실 문 (열림)', onInteract: (g) => g.changeMap('classroom_3_3', 3, 7, 'up') },
       {
         x: 3, y: 6,
         label: '5층 3학년 자습실',
-        onInteract: (g) => {
-          if (!g.flags.got5fItem) {
-            g.flags.got5fItem = true;
-            g.addItem('bandage');
-            g.showDialogue('5층 자습실', '책상 위에 선배가 두고 간 [응급 붕대]가 놓여 있다!\n쪽지도 보인다: "3층 물리지학실·생명화학실 출입카드는 3-1반 교실에..."');
-          } else {
-            g.showDialogue('5층 자습실', '적막한 자습실 책상들만 늘어서 있다.');
-          }
-        }
+        onInteract: (g) => g.changeMap('study_5f', 12, 5, 'left')
       },
       {
         x: 14, y: 13,
@@ -534,20 +552,23 @@ const MAPS = {
       { x: 3, y: 9, label: '청소도구함 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 7, y: 1, label: '1-1반 교실 문', onInteract: (g) => g.changeMap('classroom_1_1', 3, 7, 'up') },
       { x: 11, y: 1, label: '1-2반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('1-2반', '굳게 잠겨 있다.'); } },
-      { x: 15, y: 1, label: '1-3반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('1-3반', '굳게 잠겨 있다.'); } },
+      {
+        x: 15, y: 1,
+        label: '1-3반 동아리실 문',
+        onInteract: (g) => {
+          if (g.hasItem('club_key') || g.hasItem('crowbar')) {
+            g.changeMap('classroom_1_3', 3, 7, 'up');
+          } else {
+            window.soundEngine.playLocked();
+            g.showDialogue('1-3반 동아리실', '잠겨 있다. [1-3반 동아리실 열쇠]가 필요하다. (5층 3-3반 확인)');
+          }
+        }
+      },
       { x: 23, y: 1, label: '3층 화장실', onInteract: (g) => { g.flags.returnMap = 'hallway_3f'; g.flags.returnPos = [23, 2]; g.changeMap('restroom_2f', 6, 8, 'up'); } },
       {
         x: 1, y: 7,
         label: '3층 자습실 (ㄷ자 세로축)',
-        onInteract: (g) => {
-          if (!g.flags.got3fStudy) {
-            g.flags.got3fStudy = true;
-            g.addItem('choco_bar');
-            g.showDialogue('3층 자습실', '1학년 자습실 책상에서 [매점 초코바]를 발견했다!\n칠판에 "과학동 출입카드는 5층 3-1반에"라고 적혀 있다.');
-          } else {
-            g.showDialogue('3층 자습실', '빈 책상들만 놓여 있다.');
-          }
-        }
+        onInteract: (g) => g.changeMap('study_3f', 12, 5, 'left')
       },
       {
         x: 12, y: 13,
@@ -1471,6 +1492,255 @@ const MAPS = {
             g.showDialogue('나', '관중석 보관함에서 [정문 교문 마스터키], [진실의 쪽지 #6], 그리고 [보건실 구급상자]를 찾았다!\n이제 운동장으로 내려가 교문으로 탈출하자!');
           } else {
             g.showDialogue('VIP 함', '비어 있다.');
+          }
+        }
+      }
+    ]
+  },
+
+  // ===== 신규 개방 교실 및 자습실 =====
+  classroom_2_4: {
+    id: 'classroom_2_4',
+    name: '본관 4층 2-4반 (괴담의 교실)',
+    floorColor: '#2a2228',
+    wallColor: '#161118',
+    darkness: 0.72,
+    hasMonster: false,
+    grid: [
+      '##############',
+      '#H...BBBB...L#',
+      '#............#',
+      '#..D..D..D...#',
+      '#............#',
+      '#..D..S..D...#',
+      '#............#',
+      '#..T........H#',
+      '##############'
+    ],
+    events: [
+      { x: 3, y: 7, label: '4층 복도 문', onInteract: (g) => g.changeMap('hallway_4f', 16, 2, 'down') },
+      { x: 1, y: 1, label: '사물함 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 12, y: 7, label: '청소도구함 (숨기)', onInteract: (g) => g.toggleHide() },
+      {
+        x: 12, y: 1,
+        label: '2-4반 출석부 (반전 단서)',
+        onInteract: (g) => {
+          g.flags.read24Roster = true;
+          g.showDialogue('2-4반 출석부', '한 페이지가 붉게 얼룩져 있다...\n"2학년 4반 13번 — 공석(1998년 이후 영구 결번)"\n잠깐... 그럼 교실 한가운데 앉아 있는 저 학생은 누구지?!');
+        }
+      },
+      {
+        x: 6, y: 5,
+        label: '교실 한가운데 여학생?',
+        npcType: 'ghost_girl',
+        onInteract: (g) => {
+          if (g.flags.gotTalisman) {
+            g.showDialogue('어둠 속의 속삭임', '"...뒤돌아보지 마. 네 그림자가 하나 더 늘었어."');
+            return;
+          }
+          g.showDialogue(
+            '정체불명의 여학생',
+            '고개를 푹 숙인 여학생이 조용히 중얼거린다.\n"저기... 내 옆자리에 누가 계속 앉아 있는 거 보이지? 1998년부터 거기 있었대...\n너도 내 옆에 앉아볼래?"',
+            [
+              {
+                label: '정중히 거절하고 책상 밑에 떨어진 부적을 줍는다',
+                action: () => {
+                  g.flags.gotTalisman = true;
+                  g.addItem('talisman');
+                  g.showDialogue('나', '소름이 돋아 급히 [오컬트 부적]만 챙겨 물러났다!\n(괴물에게 잡힐 때 1회 방어해 주는 부적이다)');
+                }
+              },
+              {
+                label: '호기심에 옆자리를 자세히 들여다본다 (위험)',
+                action: () => g.triggerEnding('bad_ghost_2_4')
+              }
+            ]
+          );
+        }
+      }
+    ]
+  },
+
+  classroom_3_3: {
+    id: 'classroom_3_3',
+    name: '본관 5층 3-3반 교실',
+    floorColor: '#322922',
+    wallColor: '#181924',
+    darkness: 0.58,
+    hasMonster: false,
+    grid: [
+      '##############',
+      '#H...BBBB...L#',
+      '#............#',
+      '#..D..D..D...#',
+      '#............#',
+      '#..D..D..S...#',
+      '#............#',
+      '#..T........H#',
+      '##############'
+    ],
+    events: [
+      { x: 3, y: 7, label: '5층 복도 문', onInteract: (g) => g.changeMap('hallway_5f', 18, 2, 'down') },
+      { x: 1, y: 1, label: '사물함 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 12, y: 7, label: '청소도구함 (숨기)', onInteract: (g) => g.toggleHide() },
+      {
+        x: 12, y: 1,
+        label: '1998년 졸업앨범·출석부',
+        onInteract: (g) => {
+          g.flags.readSeniorTwist = true;
+          g.showDialogue('낡은 졸업앨범', '1998년도 3학년 3반 명단을 펼쳤다...\n"...김성호 (실종 - 1998년 11월 24일 야자 중 행방불명)"\n소름이 끼쳤다. 방금 전까지 내게 말을 걸던 김성호 선배가... 28년 전 사람이라고?!');
+        }
+      },
+      {
+        x: 9, y: 5,
+        label: '김성호 선배 (3학년)',
+        npcType: 'senior',
+        onInteract: (g) => {
+          if (g.flags.savedSenior) {
+            g.showDialogue('김성호 선배', '"난 여기서 조금만 더 버티다가 교문 쪽으로 갈게. 3층 1-3반에 민수가 있을 거야, 꼭 구해줘!"');
+            return;
+          }
+          const hasDrinkOrChoco = g.hasItem('sports_drink') || g.hasItem('choco_bar');
+          if (!hasDrinkOrChoco) {
+            g.showDialogue('김성호 선배', '구석에 웅크린 선배가 거친 숨을 몰아쉰다.\n"후배야... 목이 너무 말라... [이온음료]나 [초코바] 같은 마실 것 좀 있으면 나한테 줄 수 있을까?"');
+          } else {
+            g.showDialogue(
+              '김성호 선배',
+              '"아, 그거 나한테 줄 수 있어? 정말 고마워...!"',
+              [
+                {
+                  label: '회복 아이템을 건네주고 선배를 돕는다',
+                  action: () => {
+                    const used = g.hasItem('sports_drink') ? 'sports_drink' : 'choco_bar';
+                    const idx = g.state.items.indexOf(used);
+                    if (idx !== -1) g.state.items.splice(idx, 1);
+                    g.flags.savedSenior = true;
+                    g.addItem('club_key');
+                    g.showDialogue('김성호 선배', '"살 것 같아... 고마워! 이건 3층 [1-3반 동아리실 열쇠]야.\n거기 방송반 후배 박민수가 갇혀 있을 거야. 그리고... 교문에서 꼭 다시 만나자."');
+                  }
+                },
+                { label: '지금은 여유가 없어 나중에 준다', action: () => {} }
+              ]
+            );
+          }
+        }
+      }
+    ]
+  },
+
+  classroom_1_3: {
+    id: 'classroom_1_3',
+    name: '본관 3층 1-3반 (방송반·오컬트실)',
+    floorColor: '#252633',
+    wallColor: '#12131c',
+    darkness: 0.62,
+    hasMonster: false,
+    grid: [
+      '##############',
+      '#H...BBBB...H#',
+      '#............#',
+      '#..D..D..D...#',
+      '#............#',
+      '#..D..S..D...#',
+      '#............#',
+      '#..T.........#',
+      '##############'
+    ],
+    events: [
+      { x: 3, y: 7, label: '3층 복도 문', onInteract: (g) => g.changeMap('hallway_3f', 15, 2, 'down') },
+      { x: 1, y: 1, label: '방송 장비함 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 12, y: 1, label: '암막 커튼 (숨기)', onInteract: (g) => g.toggleHide() },
+      {
+        x: 6, y: 5,
+        label: '박민수 (1학년 방송반)',
+        npcType: 'junior',
+        onInteract: (g) => {
+          if (!g.flags.savedJunior) {
+            g.flags.savedJunior = true;
+            g.addItem('battery');
+            g.addItem('crowbar');
+            g.showDialogue('박민수 (1학년)', '"헉... 선배님! 저를 구하러 와주셨군요!!\n김성호 선배님이 보내셨죠? 이거 [손전등 예비 배터리]랑 [녹슨 빠루] 챙기세요!\n신관 2층 강당 방송실로 가시면 학교 전체에 진실을 틀 수 있을 거예요!"');
+          } else {
+            g.showDialogue('박민수 (1학년)', '"선배님, 꼭 강당 방송실에서 진실을 알려주세요! 저도 뒤따라갈게요!"');
+          }
+        }
+      }
+    ]
+  },
+
+  study_5f: {
+    id: 'study_5f',
+    name: '본관 5층 3학년 자습실',
+    floorColor: '#2b2622',
+    wallColor: '#151312',
+    darkness: 0.58,
+    hasMonster: false,
+    grid: [
+      '##############',
+      '#H...........#',
+      '#..D..D..D...#',
+      '#............#',
+      '#..D..D..D...#',
+      '#...........T#',
+      '#..D..D..D...#',
+      '#............#',
+      '#H..........S#',
+      '##############'
+    ],
+    events: [
+      { x: 12, y: 5, label: '5층 복도로 나가기', onInteract: (g) => g.changeMap('hallway_5f', 4, 6, 'right') },
+      { x: 1, y: 1, label: '사물함 #1 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 1, y: 8, label: '사물함 #2 (숨기)', onInteract: (g) => g.toggleHide() },
+      {
+        x: 12, y: 8,
+        label: '선배의 책상 위 물건',
+        onInteract: (g) => {
+          if (!g.flags.got5fItem) {
+            g.flags.got5fItem = true;
+            g.addItem('bandage');
+            g.showDialogue('5층 자습실', '[응급 붕대]를 주웠다!\n메모: "3층 물리지학실·생명화학실 출입카드는 3-1반 사물함에, 3-3반엔 김성호 선배가..."');
+          } else {
+            g.showDialogue('5층 자습실', '수능 기출문제집만 놓여 있다.');
+          }
+        }
+      }
+    ]
+  },
+
+  study_3f: {
+    id: 'study_3f',
+    name: '본관 3층 1학년 자습실',
+    floorColor: '#2a2824',
+    wallColor: '#141416',
+    darkness: 0.6,
+    hasMonster: false,
+    grid: [
+      '##############',
+      '#H...........#',
+      '#..D..D..D...#',
+      '#............#',
+      '#..D..D..D...#',
+      '#...........T#',
+      '#..D..D..D...#',
+      '#............#',
+      '#H..........S#',
+      '##############'
+    ],
+    events: [
+      { x: 12, y: 5, label: '3층 복도로 나가기', onInteract: (g) => g.changeMap('hallway_3f', 2, 7, 'right') },
+      { x: 1, y: 1, label: '사물함 #1 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 1, y: 8, label: '사물함 #2 (숨기)', onInteract: (g) => g.toggleHide() },
+      {
+        x: 12, y: 8,
+        label: '자습실 사물함 위',
+        onInteract: (g) => {
+          if (!g.flags.got3fStudy) {
+            g.flags.got3fStudy = true;
+            g.addItem('choco_bar');
+            g.addItem('battery');
+            g.showDialogue('3층 자습실', '[매점 초코바]와 [손전등 예비 배터리]를 발견했다!\n칠판: "과학동 출입카드는 5층 3-1반에 있다."');
+          } else {
+            g.showDialogue('3층 자습실', '빈 책상들만 놓여 있다.');
           }
         }
       }

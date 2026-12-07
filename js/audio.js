@@ -3,11 +3,19 @@ class SoundEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.volume = 1.0;
     this.bgmInterval = null;
     this.droneOsc = null;
     this.droneGain = null;
     this.chaseMode = false;
     this.stepTick = 0;
+  }
+
+  setVolume(v) {
+    this.volume = Math.max(0, Math.min(1, v));
+    if (this.droneGain && this.ctx) {
+      this.droneGain.gain.setValueAtTime((this.chaseMode ? 0.045 : 0.025) * this.volume, this.ctx.currentTime);
+    }
   }
 
   init() {
@@ -28,7 +36,7 @@ class SoundEngine {
   }
 
   playTone(freq, duration, type = 'sine', vol = 0.12, slideTo = null) {
-    if (this.muted || !this.ctx) return;
+    if (this.muted || !this.ctx || this.volume <= 0) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -37,7 +45,8 @@ class SoundEngine {
     if (slideTo) {
       osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
     }
-    gain.gain.setValueAtTime(vol, now);
+    const scaledVol = Math.max(0.001, vol * this.volume);
+    gain.gain.setValueAtTime(scaledVol, now);
     gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
     osc.connect(gain);
     gain.connect(this.ctx.destination);
@@ -109,6 +118,12 @@ class SoundEngine {
     setTimeout(() => this.playTone(90, 0.6, 'square', 0.15, 32), 520);
   }
 
+  playTalisman() {
+    [587.33, 880, 1174.66].forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 0.35, 'triangle', 0.14), i * 70);
+    });
+  }
+
   startDrone(freq = 55, vol = 0.03) {
     if (this.muted || !this.ctx) return;
     this.stopDrone();
@@ -122,7 +137,7 @@ class SoundEngine {
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(180, this.ctx.currentTime);
 
-    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+    gain.gain.setValueAtTime(vol * this.volume, this.ctx.currentTime);
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(this.ctx.destination);
