@@ -2,9 +2,9 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>부광고 탈출하기 - RPG Maker Escape</title>
-  <link rel="stylesheet" href="css/style.css?v=13" />
+  <link rel="stylesheet" href="css/style.css?v=16" />
 </head>
 <body>
   <div id="game-wrapper">
@@ -31,6 +31,7 @@
       <div class="hud-actions">
         <button id="btn-inventory" class="hud-btn" title="소지품 및 단서 수첩 (I / Tab)">🎒 수첩 (I)</button>
         <button id="btn-save" class="hud-btn" title="진행 상황 저장">💾 저장</button>
+        <button id="btn-pad-toggle" class="hud-btn" title="터치 패드 표시/숨김">🎮</button>
         <button id="btn-mute" class="hud-btn" title="사운드 켜기/끄기 (M)">🔊</button>
       </div>
     </header>
@@ -206,14 +207,28 @@
       </div>
     </main>
 
+    <!-- Virtual Touch Pad for Mobile / Tablet -->
+    <div id="touch-controls" class="hidden">
+      <div class="dpad">
+        <button class="dpad-btn dpad-up" data-key="ArrowUp">▲</button>
+        <button class="dpad-btn dpad-left" data-key="ArrowLeft">◀</button>
+        <button class="dpad-btn dpad-right" data-key="ArrowRight">▶</button>
+        <button class="dpad-btn dpad-down" data-key="ArrowDown">▼</button>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-sprint" class="touch-act-btn sprint" data-key="ShiftLeft">달리기</button>
+        <button id="touch-action" class="touch-act-btn primary">조사/대화</button>
+      </div>
+    </div>
+
     <!-- Mobile / On-Screen Touch Controls (Optional compact bar for convenience) -->
     <footer id="bottom-hint">
       <span>💡 팁: 괴물이 쫓아오면 <strong>Shift</strong>로 달리거나 복도/화장실의 <strong>사물함/칸막이</strong>에 숨으세요!</span>
     </footer>
   </div>
 
-  <script src="js/audio.js?v=13"></script>
-  <script src="js/maps.js?v=13"></script>
-  <script src="js/game.js?v=13"></script>
+  <script src="js/audio.js?v=16"></script>
+  <script src="js/maps.js?v=16"></script>
+  <script src="js/game.js?v=16"></script>
 </body>
 </html>

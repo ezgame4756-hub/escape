@@ -194,7 +194,7 @@ const MAPS = {
         label: '칠판',
         onInteract: (g) => {
           g.flags.readChalkboard = true;
-          g.showDialogue('칠판', '분필로 급하게 쓴 글씨가 보인다.\n"자물쇠 공식:\n앞 2자리 = [반 번호 + 오늘 날짜(일)]\n뒤 2자리 = [내 출석 번호 × 2]"');
+          g.showDialogue('칠판', '분필로 급하게 쓴 글씨가 보인다.\n"자물쇠 공식:\n앞 2자리 = [몇 반 + 오늘 날짜(일)]\n뒤 2자리 = [내 출석 번호 × 2]\n(예: 3반, 10일, 15번 → 1330)"');
         }
       },
       {
@@ -202,7 +202,7 @@ const MAPS = {
         label: '칠판',
         onInteract: (g) => {
           g.flags.readChalkboard = true;
-          g.showDialogue('칠판', '분필로 급하게 쓴 글씨가 보인다.\n"자물쇠 공식:\n앞 2자리 = [반 번호 + 오늘 날짜(일)]\n뒤 2자리 = [내 출석 번호 × 2]"');
+          g.showDialogue('칠판', '분필로 급하게 쓴 글씨가 보인다.\n"자물쇠 공식:\n앞 2자리 = [몇 반 + 오늘 날짜(일)]\n뒤 2자리 = [내 출석 번호 × 2]\n(예: 3반, 10일, 15번 → 1330)"');
         }
       },
       {
@@ -222,7 +222,7 @@ const MAPS = {
             return;
           }
           const hints = [];
-          if (g.flags.readChalkboard) hints.push('칠판: [반 번호+일] / [출석 번호×2]');
+          if (g.flags.readChalkboard) hints.push('칠판: [몇 반 + 오늘 날짜(일)] / [출석 번호 × 2]');
           if (g.flags.gotStudentId) hints.push('내 책상(학생증): 2학년 1반 24번');
           if (g.flags.readPodium) hints.push('교탁 일지: 11월 24일');
           const hintText = hints.length > 0
@@ -246,7 +246,7 @@ const MAPS = {
     ]
   },
 
-  // 본관 4층 ㄷ자 복도 (위쪽: 2-1~2-7반 / 왼쪽 세로축: 4층 자습실 / 아래쪽: 5층·3층 계단)
+  // 본관 4층 ㄷ자 복도 (넓은 ㄷ자 구조: 위쪽 2-1~2-7반 / 왼쪽 세로축 4층 자습실 / 아래쪽 5층·3층 계단)
   hallway_4f: {
     id: 'hallway_4f',
     name: '본관 4층 ㄷ자 복도 (2학년동)',
@@ -254,20 +254,24 @@ const MAPS = {
     wallColor: '#161a24',
     darkness: 0.64,
     hasMonster: true,
-    monsterStart: { x: 22, y: 2 },
+    monsterStart: { x: 24, y: 3 },
     grid: [
       '################################',
       '#....H.T..T..T..T..T..T..T..T..#',
       '#..............................#',
-      '#......#########################',
-      '#..H...#........................',
-      '#T.....#........................',
-      '#......#........................',
-      '#..H...#########################',
+      '#..............................#',
+      '#..............................#',
+      '#.......########################',
+      '#..H....########################',
+      '#T......########################',
+      '#.......########################',
+      '#..H....########################',
+      '#..............................#',
+      '#..............................#',
       '#..............................#',
       '#....T......B......H......T....#',
       '################################'
-    ].map(r => r.length < 32 ? r.padEnd(32, '#') : r),
+    ],
     events: [
       { x: 7, y: 1, label: '2-1반 교실 문', onInteract: (g) => g.changeMap('classroom_2_1', 14, 2, 'down') },
       { x: 10, y: 1, label: '2-2반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('2-2반', '안쪽에서 걸어 잠겨 있다.'); } },
@@ -278,32 +282,32 @@ const MAPS = {
       { x: 25, y: 1, label: '2-7반 교실 문', onInteract: (g) => g.changeMap('classroom_2_7', 3, 9, 'up') },
       { x: 28, y: 1, label: '4층 화장실', onInteract: (g) => { g.flags.returnMap = 'hallway_4f'; g.flags.returnPos = [28, 2]; g.changeMap('restroom_2f', 6, 8, 'up'); } },
       { x: 5, y: 1, label: '복도 사물함 (숨기)', onInteract: (g) => g.toggleHide() },
-      { x: 3, y: 4, label: '세로축 사물함 (숨기)', onInteract: (g) => g.toggleHide() },
-      { x: 3, y: 7, label: '청소도구함 (숨기)', onInteract: (g) => g.toggleHide() },
-      { x: 19, y: 9, label: '자판기 뒤 구석 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 3, y: 6, label: '세로축 사물함 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 3, y: 9, label: '청소도구함 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 19, y: 13, label: '자판기 뒤 구석 (숨기)', onInteract: (g) => g.toggleHide() },
       {
-        x: 1, y: 5,
+        x: 1, y: 7,
         label: '4층 자습실 (ㄷ자 세로축)',
         onInteract: (g) => g.changeMap('study_4f', 12, 5, 'left')
       },
       {
-        x: 12, y: 9,
+        x: 12, y: 13,
         label: '4층 ㄷ자 안내도',
         onInteract: (g) => {
           g.showDialogue('4층 안내도', '부광고 본관은 ㄷ자 구조입니다.\n- 위쪽 복도: 2학년 교실 (2-1반 ~ 2-7반)\n- 왼쪽 세로축: 4층 자습실\n- 아래쪽 복도: 5층(3학년동) / 3층(1학년·과학동) 계단');
         }
       },
       {
-        x: 5, y: 9,
+        x: 5, y: 13,
         label: '5층 올라가는 계단 (→ 3학년동)',
-        onInteract: (g) => g.changeMap('hallway_5f', 5, 8, 'up')
+        onInteract: (g) => g.changeMap('hallway_5f', 5, 12, 'up')
       },
       {
-        x: 26, y: 9,
+        x: 26, y: 13,
         label: '3층 내려가는 계단 (→ 1학년·과학동)',
         onInteract: (g) => {
           if (g.hasItem('stairs_key')) {
-            g.changeMap('hallway_3f', 26, 8, 'up');
+            g.changeMap('hallway_3f', 26, 12, 'up');
           } else {
             window.soundEngine.playLocked();
             g.showDialogue('나', '계단 방화문이 잠겨 있다. [중앙 계단 열쇠]가 필요하다.\n2-7반 교실을 조사해보자.');
@@ -333,7 +337,7 @@ const MAPS = {
       '##############'
     ],
     events: [
-      { x: 12, y: 5, label: '4층 복도로 나가기', onInteract: (g) => g.changeMap('hallway_4f', 2, 5, 'right') },
+      { x: 12, y: 5, label: '4층 복도로 나가기', onInteract: (g) => g.changeMap('hallway_4f', 2, 7, 'right') },
       { x: 1, y: 1, label: '자습실 사물함 #1 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 1, y: 8, label: '자습실 사물함 #2 (숨기)', onInteract: (g) => g.toggleHide() },
       {
@@ -411,29 +415,34 @@ const MAPS = {
     wallColor: '#141720',
     darkness: 0.66,
     hasMonster: true,
-    monsterStart: { x: 18, y: 2 },
+    monsterStart: { x: 18, y: 3 },
     grid: [
       '########################',
       '#..H..T...T...H...T....#',
       '#......................#',
-      '#.....##################',
-      '#..T..#.................',
-      '#.....#.................',
-      '#..H..##################',
+      '#......................#',
+      '#......................#',
+      '#.......################',
+      '#..T....################',
+      '#.......################',
+      '#..H....################',
+      '#.......################',
+      '#......................#',
+      '#......................#',
       '#......................#',
       '#....T........B........#',
       '########################'
-    ].map(r => r.length < 24 ? r.padEnd(24, '#') : r),
+    ],
     events: [
-      { x: 5, y: 8, label: '4층으로 내려가는 계단', onInteract: (g) => g.changeMap('hallway_4f', 5, 8, 'up') },
+      { x: 5, y: 13, label: '4층으로 내려가는 계단', onInteract: (g) => g.changeMap('hallway_4f', 5, 12, 'up') },
       { x: 3, y: 1, label: '5층 사물함 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 14, y: 1, label: '5층 사물함 (숨기)', onInteract: (g) => g.toggleHide() },
-      { x: 3, y: 6, label: '청소도구함 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 3, y: 8, label: '청소도구함 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 6, y: 1, label: '3-1반 교실 문', onInteract: (g) => g.changeMap('classroom_3_1', 3, 7, 'up') },
       { x: 10, y: 1, label: '3-2반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('3-2반', '수능 D-day 문구만 붙어 있고 문은 잠겨 있다.'); } },
       { x: 18, y: 1, label: '3-3반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('3-3반', '문이 잠겨 있다.'); } },
       {
-        x: 3, y: 4,
+        x: 3, y: 6,
         label: '5층 3학년 자습실',
         onInteract: (g) => {
           if (!g.flags.got5fItem) {
@@ -446,7 +455,7 @@ const MAPS = {
         }
       },
       {
-        x: 14, y: 8,
+        x: 14, y: 13,
         label: '5층 게시판',
         onInteract: (g) => g.showDialogue('5층 게시판', '"3학년 야간자율학습실 안내 — 과학실 출입카드는 3-1반 사물함에 보관 중."')
       }
@@ -490,7 +499,7 @@ const MAPS = {
     ]
   },
 
-  // 본관 3층 ㄷ자 복도 (위쪽: 1학년 교실 / 세로축: 3층 자습실 / 아래쪽: 물리지학실, 생명화학실)
+  // 본관 3층 ㄷ자 복도 (넓은 ㄷ자 구조: 위쪽 1학년 교실 / 세로축 3층 자습실 / 아래쪽 물리지학실·생명화학실)
   hallway_3f: {
     id: 'hallway_3f',
     name: '본관 3층 ㄷ자 복도 (1학년·과학동)',
@@ -498,33 +507,37 @@ const MAPS = {
     wallColor: '#151a24',
     darkness: 0.65,
     hasMonster: true,
-    monsterStart: { x: 12, y: 8 },
+    monsterStart: { x: 14, y: 11 },
     grid: [
       '################################',
       '#....H.T...T...T...H...T.......#',
       '#..............................#',
-      '#......#########################',
-      '#..H...#........................',
-      '#T.....#........................',
-      '#......#........................',
-      '#..H...#########################',
       '#..............................#',
-      '#....T......T......B......T....#',
+      '#..............................#',
+      '#.......########################',
+      '#..H....########################',
+      '#T......########################',
+      '#.......########################',
+      '#..H....########################',
+      '#..............................#',
+      '#..............................#',
+      '#..............................#',
+      '#....T......T......T......T....#',
       '################################'
-    ].map(r => r.length < 32 ? r.padEnd(32, '#') : r),
+    ],
     events: [
-      { x: 26, y: 9, label: '4층 올라가는 계단', onInteract: (g) => g.changeMap('hallway_4f', 26, 8, 'up') },
-      { x: 5, y: 9, label: '2층 내려가는 계단', onInteract: (g) => g.changeMap('hallway_2f', 5, 8, 'up') },
+      { x: 26, y: 13, label: '4층 올라가는 계단', onInteract: (g) => g.changeMap('hallway_4f', 26, 12, 'up') },
+      { x: 5, y: 13, label: '2층 내려가는 계단', onInteract: (g) => g.changeMap('hallway_2f', 5, 12, 'up') },
       { x: 5, y: 1, label: '사물함 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 19, y: 1, label: '사물함 (숨기)', onInteract: (g) => g.toggleHide() },
-      { x: 3, y: 4, label: '세로축 사물함 (숨기)', onInteract: (g) => g.toggleHide() },
-      { x: 3, y: 7, label: '청소도구함 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 3, y: 6, label: '세로축 사물함 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 3, y: 9, label: '청소도구함 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 7, y: 1, label: '1-1반 교실 문', onInteract: (g) => g.changeMap('classroom_1_1', 3, 7, 'up') },
       { x: 11, y: 1, label: '1-2반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('1-2반', '굳게 잠겨 있다.'); } },
       { x: 15, y: 1, label: '1-3반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('1-3반', '굳게 잠겨 있다.'); } },
       { x: 23, y: 1, label: '3층 화장실', onInteract: (g) => { g.flags.returnMap = 'hallway_3f'; g.flags.returnPos = [23, 2]; g.changeMap('restroom_2f', 6, 8, 'up'); } },
       {
-        x: 1, y: 5,
+        x: 1, y: 7,
         label: '3층 자습실 (ㄷ자 세로축)',
         onInteract: (g) => {
           if (!g.flags.got3fStudy) {
@@ -537,7 +550,7 @@ const MAPS = {
         }
       },
       {
-        x: 12, y: 9,
+        x: 12, y: 13,
         label: '물리지학실 (과학동)',
         onInteract: (g) => {
           if (g.hasItem('lab_key')) g.changeMap('physics_lab', 3, 8, 'up');
@@ -545,7 +558,7 @@ const MAPS = {
         }
       },
       {
-        x: 19, y: 9,
+        x: 19, y: 13,
         label: '생명화학실 (과학동)',
         onInteract: (g) => {
           if (g.hasItem('lab_key')) g.changeMap('chem_lab', 3, 8, 'up');
@@ -613,7 +626,7 @@ const MAPS = {
       '################'
     ],
     events: [
-      { x: 3, y: 8, label: '3층 복도 문', onInteract: (g) => g.changeMap('hallway_3f', 12, 8, 'up') },
+      { x: 3, y: 8, label: '3층 복도 문', onInteract: (g) => g.changeMap('hallway_3f', 12, 12, 'up') },
       { x: 1, y: 1, label: '실험 기구함 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 14, y: 8, label: '천체망원경 뒤 (숨기)', onInteract: (g) => g.toggleHide() },
       {
@@ -665,7 +678,7 @@ const MAPS = {
       '################'
     ],
     events: [
-      { x: 3, y: 8, label: '3층 복도 문', onInteract: (g) => g.changeMap('hallway_3f', 19, 8, 'up') },
+      { x: 3, y: 8, label: '3층 복도 문', onInteract: (g) => g.changeMap('hallway_3f', 19, 12, 'up') },
       { x: 1, y: 1, label: '시약장 뒤 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 14, y: 1, label: '후드 캐비닛 (숨기)', onInteract: (g) => g.toggleHide() },
       {
@@ -700,7 +713,7 @@ const MAPS = {
     ]
   },
 
-  // 본관 2층 ㄷ자 복도 (위쪽: 미술실, 보건실, 화장실 / 아래쪽: 디지털사이언스랩, 정보실, 지능형과학실)
+  // 본관 2층 ㄷ자 복도 (넓은 ㄷ자 구조: 위쪽 미술실·보건실·화장실 / 아래쪽 디지털사이언스랩·정보실·지능형과학실)
   hallway_2f: {
     id: 'hallway_2f',
     name: '본관 2층 ㄷ자 복도 (예체능·과학동)',
@@ -708,27 +721,31 @@ const MAPS = {
     wallColor: '#161a24',
     darkness: 0.66,
     hasMonster: true,
-    monsterStart: { x: 18, y: 2 },
+    monsterStart: { x: 20, y: 3 },
     grid: [
       '################################',
       '#....H..T...T....B...H...T.....#',
       '#..............................#',
-      '#......#########################',
-      '#..H...#........................',
-      '#......#........................',
-      '#..H...#........................',
-      '#......#########################',
+      '#..............................#',
+      '#..............................#',
+      '#.......########################',
+      '#..H....########################',
+      '#.......########################',
+      '#..H....########################',
+      '#.......########################',
+      '#..............................#',
+      '#..............................#',
       '#..............................#',
       '#....T......T.....T.....T.....T#',
       '################################'
-    ].map(r => r.length < 32 ? r.padEnd(32, '#') : r),
+    ],
     events: [
-      { x: 5, y: 9, label: '3층 올라가는 계단', onInteract: (g) => g.changeMap('hallway_3f', 5, 8, 'up') },
-      { x: 30, y: 9, label: '1층 현관 내려가는 계단', onInteract: (g) => g.changeMap('hallway_1f', 27, 6, 'left') },
+      { x: 5, y: 13, label: '3층 올라가는 계단', onInteract: (g) => g.changeMap('hallway_3f', 5, 12, 'up') },
+      { x: 30, y: 13, label: '1층 현관 내려가는 계단', onInteract: (g) => g.changeMap('hallway_1f', 27, 6, 'left') },
       { x: 5, y: 1, label: '복도 사물함 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 21, y: 1, label: '복도 사물함 (숨기)', onInteract: (g) => g.toggleHide() },
-      { x: 3, y: 4, label: '세로축 사물함 (숨기)', onInteract: (g) => g.toggleHide() },
-      { x: 3, y: 6, label: '청소도구함 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 3, y: 6, label: '세로축 사물함 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 3, y: 8, label: '청소도구함 (숨기)', onInteract: (g) => g.toggleHide() },
       {
         x: 17, y: 1,
         label: '2층 ㄷ자 안내도',
@@ -745,26 +762,26 @@ const MAPS = {
       { x: 12, y: 1, label: '2층 보건실 문', onInteract: (g) => g.changeMap('infirmary', 6, 8, 'up') },
       { x: 25, y: 1, label: '2층 화장실', onInteract: (g) => { g.flags.returnMap = 'hallway_2f'; g.flags.returnPos = [25, 2]; g.changeMap('restroom_2f', 6, 8, 'up'); } },
       {
-        x: 12, y: 9,
+        x: 12, y: 13,
         label: '디지털사이언스랩',
         onInteract: (g) => {
-          if (g.hasItem('lab_key')) g.changeMap('digital_lab', 3, 8, 'up');
+          if (g.hasItem('lab_key')) g.changeMap('digital_lab', 3, 7, 'up');
           else { window.soundEngine.playLocked(); g.showDialogue('디지털사이언스랩', '[과학동 출입카드]가 필요하다.'); }
         }
       },
       {
-        x: 18, y: 9,
+        x: 18, y: 13,
         label: '정보실',
         onInteract: (g) => {
-          if (g.hasItem('lab_key')) g.changeMap('info_lab', 3, 8, 'up');
+          if (g.hasItem('lab_key')) g.changeMap('info_lab', 3, 7, 'up');
           else { window.soundEngine.playLocked(); g.showDialogue('정보실', '[과학동 출입카드]가 필요하다.'); }
         }
       },
       {
-        x: 24, y: 9,
+        x: 24, y: 13,
         label: '지능형과학실',
         onInteract: (g) => {
-          if (g.hasItem('lab_key')) g.changeMap('smart_lab', 3, 8, 'up');
+          if (g.hasItem('lab_key')) g.changeMap('smart_lab', 3, 7, 'up');
           else { window.soundEngine.playLocked(); g.showDialogue('지능형과학실', '[과학동 출입카드]가 필요하다.'); }
         }
       }
@@ -790,7 +807,7 @@ const MAPS = {
       '################'
     ],
     events: [
-      { x: 3, y: 7, label: '2층 복도 문', onInteract: (g) => g.changeMap('hallway_2f', 12, 8, 'up') },
+      { x: 3, y: 7, label: '2층 복도 문', onInteract: (g) => g.changeMap('hallway_2f', 12, 12, 'up') },
       { x: 1, y: 1, label: '3D프린터 뒤 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 14, y: 1, label: '서버랙 뒤 (숨기)', onInteract: (g) => g.toggleHide() },
       {
@@ -823,7 +840,7 @@ const MAPS = {
       '################'
     ],
     events: [
-      { x: 3, y: 7, label: '2층 복도 문', onInteract: (g) => g.changeMap('hallway_2f', 18, 8, 'up') },
+      { x: 3, y: 7, label: '2층 복도 문', onInteract: (g) => g.changeMap('hallway_2f', 18, 12, 'up') },
       { x: 1, y: 1, label: '교사 PC 뒤 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 14, y: 1, label: '캐비닛 (숨기)', onInteract: (g) => g.toggleHide() },
       {
@@ -866,7 +883,7 @@ const MAPS = {
       '################'
     ],
     events: [
-      { x: 3, y: 7, label: '2층 복도 문', onInteract: (g) => g.changeMap('hallway_2f', 24, 8, 'up') },
+      { x: 3, y: 7, label: '2층 복도 문', onInteract: (g) => g.changeMap('hallway_2f', 24, 12, 'up') },
       { x: 1, y: 1, label: '스마트 보드 뒤 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 14, y: 1, label: '로봇 보관함 (숨기)', onInteract: (g) => g.toggleHide() },
       {
@@ -1050,7 +1067,7 @@ const MAPS = {
       '#############################'
     ],
     events: [
-      { x: 27, y: 6, label: '2층 중앙 계단', onInteract: (g) => g.changeMap('hallway_2f', 29, 9, 'up') },
+      { x: 27, y: 6, label: '2층 중앙 계단', onInteract: (g) => g.changeMap('hallway_2f', 29, 12, 'up') },
       { x: 8, y: 1, label: '1층 사물함 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 18, y: 1, label: '1층 사물함 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 1, y: 10, label: '경비실 캐비닛 (숨기)', onInteract: (g) => g.toggleHide() },

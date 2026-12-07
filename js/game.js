@@ -178,7 +178,7 @@
     if (!list.includes(id)) {
       list.push(id);
       const json = JSON.stringify(list);
-      localStorage.setItem('bugwang_endings', json);
+      try { localStorage.setItem('bugwang_endings', json); } catch {}
       setCookie('bugwang_endings', json);
     }
     updateTitleGalleryCount();
@@ -203,7 +203,7 @@
       clues: state.clues.length,
       data: JSON.parse(JSON.stringify(state))
     };
-    localStorage.setItem('bugwang_slots', JSON.stringify(slots));
+    try { localStorage.setItem('bugwang_slots', JSON.stringify(slots)); } catch {}
     setCookie('bugwang_has_save', '1');
     window.soundEngine.playPickup();
     document.getElementById('save-modal').classList.add('hidden');
@@ -235,7 +235,8 @@
   function deleteSlot(slotNum) {
     const slots = getSaveSlots();
     delete slots[slotNum];
-    localStorage.setItem('bugwang_slots', JSON.stringify(slots));
+    try { localStorage.setItem('bugwang_slots', JSON.stringify(slots)); } catch {}
+    if (Object.keys(slots).length === 0) setCookie('bugwang_has_save', '', -1);
     updateTitleGalleryCount();
   }
 
@@ -808,6 +809,22 @@
            !document.getElementById('ending-screen').classList.contains('hidden');
   }
 
+  function hasLineOfSight(map, x1, y1, x2, y2) {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.ceil(dist / 12);
+    if (steps <= 1) return true;
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const sx = x1 + (x2 - x1) * t;
+      const sy = y1 + (y2 - y1) * t;
+      const tx = Math.floor(sx / TILE_SIZE);
+      const ty = Math.floor(sy / TILE_SIZE);
+      const ch = map.grid[ty] && map.grid[ty][tx];
+      if (ch === '#' || ch === 'H' || ch === 'L') return false;
+    }
+    return true;
+  }
+
   function pickRandomWalkableTile(map) {
     const candidates = [];
     for (let y = 1; y < map.grid.length - 1; y++) {
@@ -966,12 +983,13 @@
     // Monster AI
     if (m.active) {
       const dist = Math.hypot(p.x - m.x, p.y - m.y);
-      const detectRadius = playerSprinting ? 310 : 210;
-      if (!state.hiding && dist < detectRadius) {
+      const canSee = !state.hiding && hasLineOfSight(map, m.x, m.y, p.x, p.y);
+      const detectRadius = playerSprinting ? 310 : 230;
+      if (canSee && dist < detectRadius) {
         m.chasing = true;
         m.loseSightTimer = 3.0;
       } else if (m.chasing) {
-        m.loseSightTimer -= dt * (state.hiding ? 2.0 : 1.0);
+        m.loseSightTimer -= dt * (state.hiding ? 2.2 : 1.0);
         if (m.loseSightTimer <= 0) m.chasing = false;
       }
       setChaseMode(m.chasing);
@@ -1166,8 +1184,8 @@
       drawPlayer(state.player);
     }
 
-    // Draw Monster
-    if (state.monster.active) {
+    // Draw Monster (only if line-of-sight is clear so opposite wings stay hidden!)
+    if (state.monster.active && hasLineOfSight(map, state.player.x, state.player.y, state.monster.x, state.monster.y)) {
       drawMonster(state.monster);
     }
 
@@ -1463,6 +1481,80 @@
     updateTitleGalleryCount();
   };
 
+  function triggerAction() {
+    if (!state || !state.running) return;
+    if (currentDialogue) {
+      advanceDialogue();
+      return;
+    }
+    if (isModalOpen()) return;
+    if (state.hiding) {
+      toggleHide();
+      return;
+    }
+    const ev = getNearbyEvent();
+    if (ev) {
+      ev.onInteract({
+        state,
+        flags: state.flags,
+        addItem,
+        hasItem,
+        addClue,
+        heal,
+        showDialogue,
+        changeMap,
+        openKeypad,
+        checkArtPuzzle,
+        openBreakerPuzzle,
+        openValvePuzzle,
+        setChaseMode,
+        tryMainBuildingExit,
+        trySchoolGate,
+        toggleHide
+      });
+    }
+  }
+
+  // Virtual Touch Pad setup
+  const touchControls = document.getElementById('touch-controls');
+  if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 860) {
+    touchControls.classList.remove('hidden');
+  }
+  document.getElementById('btn-pad-toggle').onclick = () => {
+    touchControls.classList.toggle('hidden');
+  };
+
+  document.querySelectorAll('.dpad-btn').forEach((btn) => {
+    const code = btn.dataset.key;
+    const press = (e) => {
+      e.preventDefault();
+      keys[code] = true;
+      tapKeys[code] = true;
+      btn.classList.add('active');
+    };
+    const release = (e) => {
+      e.preventDefault();
+      keys[code] = false;
+      btn.classList.remove('active');
+    };
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointerleave', release);
+    btn.addEventListener('pointercancel', release);
+  });
+
+  const touchSprintBtn = document.getElementById('touch-sprint');
+  touchSprintBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    keys['ShiftLeft'] = !keys['ShiftLeft'];
+    touchSprintBtn.classList.toggle('active', !!keys['ShiftLeft']);
+  });
+
+  document.getElementById('touch-action').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    triggerAction();
+  });
+
   // Keyboard controls
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
@@ -1500,36 +1592,7 @@
     }
 
     if (e.code === 'Space' || e.code === 'KeyZ' || e.code === 'Enter') {
-      if (currentDialogue) {
-        advanceDialogue();
-        return;
-      }
-      if (isModalOpen()) return;
-      if (state.hiding) {
-        toggleHide();
-        return;
-      }
-      const ev = getNearbyEvent();
-      if (ev) {
-        ev.onInteract({
-          state,
-          flags: state.flags,
-          addItem,
-          hasItem,
-          addClue,
-          heal,
-          showDialogue,
-          changeMap,
-          openKeypad,
-          checkArtPuzzle,
-          openBreakerPuzzle,
-          openValvePuzzle,
-          setChaseMode,
-          tryMainBuildingExit,
-          trySchoolGate,
-          toggleHide
-        });
-      }
+      triggerAction();
     }
   });
 
