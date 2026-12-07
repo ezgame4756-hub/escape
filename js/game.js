@@ -1661,19 +1661,52 @@
     modal.classList.remove('hidden');
   }
 
-  function openGallery() {
+  let galleryIdx = 0;
+
+  function renderGallerySlide() {
     const unlocked = getUnlockedEndings();
+    const all = Object.values(ENDINGS);
+    if (galleryIdx < 0) galleryIdx = all.length - 1;
+    if (galleryIdx >= all.length) galleryIdx = 0;
+
+    const ed = all[galleryIdx];
+    const isUnl = unlocked.includes(ed.id);
     const list = document.getElementById('gallery-list');
+    const dots = document.getElementById('gallery-dots');
+    const pageLbl = document.getElementById('gallery-page-label');
+
+    if (pageLbl) pageLbl.textContent = `${galleryIdx + 1} / ${all.length}`;
+
     list.innerHTML = '';
-    Object.values(ENDINGS).forEach((ed) => {
-      const isUnl = unlocked.includes(ed.id);
-      const div = document.createElement('div');
-      div.className = 'gallery-item' + (isUnl ? ' unlocked' : '');
-      div.innerHTML = `<h4>${isUnl ? ed.title : '??? (미해금 엔딩)'}</h4><p>${isUnl ? ed.badge + ' - 달성 완료!' : '아직 도달하지 못한 결말입니다.'}</p>`;
-      list.appendChild(div);
-    });
+    const div = document.createElement('div');
+    div.className = 'gallery-item' + (isUnl ? ' unlocked' : '');
+    if (isUnl) {
+      div.innerHTML = `<h4>${ed.title}</h4><p style="color:#ffb703;font-weight:700;">${ed.badge} — 달성 완료!</p><p>${ed.text}</p>`;
+    } else {
+      div.innerHTML = `<h4>엔딩 ${galleryIdx + 1}: ??? (미해금 엔딩)</h4><p>아직 도달하지 못한 결말입니다.\n학교 곳곳을 탐험하고 다양한 선택을 시도해 보세요.</p>`;
+    }
+    list.appendChild(div);
+
+    if (dots) {
+      dots.innerHTML = '';
+      all.forEach((item, i) => {
+        const b = document.createElement('button');
+        b.className = 'gallery-dot' + (unlocked.includes(item.id) ? ' unlocked' : '') + (i === galleryIdx ? ' active' : '');
+        b.textContent = String(i + 1);
+        b.onclick = () => { galleryIdx = i; renderGallerySlide(); };
+        dots.appendChild(b);
+      });
+    }
+  }
+
+  function openGallery() {
+    galleryIdx = 0;
+    renderGallerySlide();
     document.getElementById('gallery-modal').classList.remove('hidden');
   }
+
+  document.getElementById('gallery-prev').onclick = () => { galleryIdx--; renderGallerySlide(); };
+  document.getElementById('gallery-next').onclick = () => { galleryIdx++; renderGallerySlide(); };
 
   // Keypad buttons
   document.querySelectorAll('.kp-btn').forEach((btn) => {

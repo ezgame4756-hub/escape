@@ -18,7 +18,7 @@
   <meta name="twitter:title" content="부광고 탈출하기" />
   <meta name="twitter:description" content="밤 11시, 야간자율학습 도중 눈을 떴다. 단서를 모아 부광고를 탈출하라." />
   <meta name="twitter:image" content="https://escape-swart-nu.vercel.app/assets/title_bg.jpg" />
-  <link rel="stylesheet" href="css/style.css?v=22" />
+  <link rel="stylesheet" href="css/style.css?v=23" />
 </head>
 <body>
   <div id="game-wrapper">
@@ -298,15 +298,20 @@
 
       <!-- Ending Gallery Modal -->
       <div id="gallery-modal" class="modal hidden">
-        <div class="rpg-window modal-box">
+        <div class="rpg-window modal-box" style="width:520px;">
           <div class="modal-header">
-            <h2>🏆 엔딩 도감</h2>
+            <h2>🏆 엔딩 도감 (<span id="gallery-page-label">1 / 9</span>)</h2>
             <div style="display:flex;gap:8px;align-items:center;">
               <button id="btn-reset-records" class="hud-btn" style="border-color:#991b1b;font-size:11px;">기록 초기화</button>
               <button class="close-btn" data-close="gallery-modal">✕</button>
             </div>
           </div>
-          <div id="gallery-list" class="gallery-list"></div>
+          <div class="gallery-carousel">
+            <button id="gallery-prev" class="hud-btn gallery-nav-btn" title="이전 엔딩">◀</button>
+            <div id="gallery-list" class="gallery-slide-stage"></div>
+            <button id="gallery-next" class="hud-btn gallery-nav-btn" title="다음 엔딩">▶</button>
+          </div>
+          <div id="gallery-dots" class="gallery-dots"></div>
         </div>
       </div>
 
@@ -339,8 +344,8 @@
     </footer>
   </div>
 
-  <script src="js/audio.js?v=22"></script>
-  <script src="js/maps.js?v=22"></script>
-  <script src="js/game.js?v=22"></script>
+  <script src="js/audio.js?v=23"></script>
+  <script src="js/maps.js?v=23"></script>
+  <script src="js/game.js?v=23"></script>
 </body>
 </html>
