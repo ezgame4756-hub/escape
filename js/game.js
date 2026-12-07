@@ -227,6 +227,7 @@
     document.getElementById('hiding-overlay').classList.add('hidden');
     document.getElementById('cutin-overlay').classList.add('hidden');
     document.getElementById('blackout-overlay').classList.add('hidden');
+    document.getElementById('guard-cutscene').classList.add('hidden');
     document.getElementById('title-screen').classList.add('hidden');
     updateHud();
     return true;
@@ -661,6 +662,47 @@
     });
   }
 
+  function playGuardSacrificeCutscene() {
+    state.respawning = true;
+    setChaseMode(false);
+    const cs = document.getElementById('guard-cutscene');
+    const gImg = document.getElementById('cs-guard-img');
+    const mImg = document.getElementById('cs-monster-img');
+    const cap = document.getElementById('cs-caption');
+
+    cs.classList.remove('hidden', 'infected');
+    mImg.classList.add('hidden');
+    gImg.style.opacity = '1';
+    window.soundEngine.playAlert();
+    cap.textContent = '김철수 경비아저씨:\n"학생!! 뒤를 봐! 저 녀석이 쫓아왔어! 어서 운동장으로 나가!!"';
+
+    setTimeout(() => {
+      if (!state || !state.running) return;
+      window.soundEngine.playDoor();
+      mImg.classList.remove('hidden');
+      cap.textContent = '셔터가 내려가는 순간, 검은 그림자가 경비아저씨를 덮쳤다!\n"크억...!! 내 걱정은 말고 어서 교문으로 뛰어...!!"';
+    }, 1800);
+
+    setTimeout(() => {
+      if (!state || !state.running) return;
+      cs.classList.add('infected');
+      window.soundEngine.playInfection();
+      cap.textContent = '어두운 저주가 경비아저씨의 온몸을 휘감는다...\n"으아아악...!! 내 정신이... 안 돼... 학생... 도망... 쳐... 크아아악!!"';
+    }, 3600);
+
+    setTimeout(() => {
+      if (!state || !state.running) return;
+      cs.classList.add('hidden');
+      cs.classList.remove('infected');
+      state.respawning = false;
+      changeMap('playground', 15, 2, 'down');
+      showDialogue(
+        '나',
+        '정문 셔터 너머로 경비아저씨의 비명이 멎었다...\n운동장 맞은편 신관과 교문이 보인다. 아저씨의 희생을 헛되이 하지 말자!'
+      );
+    }, 5800);
+  }
+
   function tryMainBuildingExit() {
     if (!state.flags.powerRestored) {
       window.soundEngine.playLocked();
@@ -669,16 +711,7 @@
     }
     if (!state.flags.guardSacrificed) {
       state.flags.guardSacrificed = true;
-      window.soundEngine.playAlert();
-      showDialogue(
-        '김철수 경비아저씨',
-        '학생, 뒤를 조심해!! 저 녀석이 쫓아왔어!\n내가 여기서 셔터를 내리고 저 녀석을 붙잡고 있을 테니 어서 운동장으로 나가!\n건너편 신관과 교문으로 도망쳐... 내 걱정은 말고!!',
-        [{
-          label: '아저씨...! 죄송합니다, 꼭 살아 나갈게요! (운동장으로 나가기)',
-          action: () => changeMap('playground', 15, 2, 'down')
-        }],
-        'assets/guard_portrait.png'
-      );
+      playGuardSacrificeCutscene();
       return;
     }
     changeMap('playground', 15, 2, 'down');
@@ -731,6 +764,7 @@
     document.getElementById('hiding-overlay').classList.add('hidden');
     document.getElementById('cutin-overlay').classList.add('hidden');
     document.getElementById('blackout-overlay').classList.add('hidden');
+    document.getElementById('guard-cutscene').classList.add('hidden');
     closeDialogue();
     window.soundEngine.stopBgm();
     if (ENDINGS[endingId].type === 'true') window.soundEngine.playEndingChime(true);
@@ -1529,6 +1563,7 @@
     document.getElementById('hiding-overlay').classList.add('hidden');
     document.getElementById('cutin-overlay').classList.add('hidden');
     document.getElementById('blackout-overlay').classList.add('hidden');
+    document.getElementById('guard-cutscene').classList.add('hidden');
     document.getElementById('title-screen').classList.add('hidden');
     updateHud();
     showDialogue('나', '으음... 야자 시간에 잠깐 졸았나?\n시계는 밤 11시... 아무도 없고 교실 문도 잠겨 있다.\n일단 내 책상과 칠판, 사물함을 조사해서 밖으로 나가자.');
@@ -1550,6 +1585,7 @@
     document.getElementById('hiding-overlay').classList.add('hidden');
     document.getElementById('cutin-overlay').classList.add('hidden');
     document.getElementById('blackout-overlay').classList.add('hidden');
+    document.getElementById('guard-cutscene').classList.add('hidden');
     document.getElementById('ending-screen').classList.add('hidden');
     document.getElementById('title-screen').classList.remove('hidden');
     updateTitleGalleryCount();

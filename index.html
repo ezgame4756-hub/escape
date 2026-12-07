@@ -6,14 +6,19 @@
   <title>부광고 탈출하기 - RPG Maker Escape</title>
   <meta name="description" content="밤 11시, 야간자율학습 도중 눈을 떴다. 단서를 모아 부광고를 탈출하라." />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://escape-swart-nu.vercel.app/" />
   <meta property="og:title" content="부광고 탈출하기" />
   <meta property="og:description" content="밤 11시, 야간자율학습 도중 눈을 떴다. 단서를 모아 부광고를 탈출하라." />
-  <meta property="og:image" content="/assets/title_bg.jpg" />
+  <meta property="og:image" content="https://escape-swart-nu.vercel.app/assets/title_bg.jpg" />
+  <meta property="og:image:secure_url" content="https://escape-swart-nu.vercel.app/assets/title_bg.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="638" />
+  <meta property="og:image:height" content="480" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="부광고 탈출하기" />
   <meta name="twitter:description" content="밤 11시, 야간자율학습 도중 눈을 떴다. 단서를 모아 부광고를 탈출하라." />
-  <meta name="twitter:image" content="/assets/title_bg.jpg" />
-  <link rel="stylesheet" href="css/style.css?v=20" />
+  <meta name="twitter:image" content="https://escape-swart-nu.vercel.app/assets/title_bg.jpg" />
+  <link rel="stylesheet" href="css/style.css?v=21" />
 </head>
 <body>
   <div id="game-wrapper">
@@ -67,6 +72,15 @@
       <!-- Blackout Respawn Overlay -->
       <div id="blackout-overlay" class="hidden">
         <div id="blackout-text">눈앞이 캄캄해졌다...</div>
+      </div>
+
+      <!-- Guard Sacrifice & Infection Cutscene Overlay -->
+      <div id="guard-cutscene" class="hidden">
+        <div class="cutscene-portraits">
+          <img id="cs-guard-img" src="assets/guard_portrait.png" alt="경비아저씨" />
+          <img id="cs-monster-img" src="assets/monster_portrait.png" alt="괴물" class="hidden" />
+        </div>
+        <div id="cs-caption" class="cs-caption"></div>
       </div>
 
       <!-- RPG Maker Style Dialogue Box -->
@@ -306,8 +320,8 @@
     </footer>
   </div>
 
-  <script src="js/audio.js?v=20"></script>
-  <script src="js/maps.js?v=20"></script>
-  <script src="js/game.js?v=20"></script>
+  <script src="js/audio.js?v=21"></script>
+  <script src="js/maps.js?v=21"></script>
+  <script src="js/game.js?v=21"></script>
 </body>
 </html>

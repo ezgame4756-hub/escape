@@ -275,6 +275,76 @@ body {
   to { opacity: 1; }
 }
 
+#guard-cutscene {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, #1f080c 0%, #030407 90%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  padding: 24px;
+  z-index: 36;
+}
+
+.cutscene-portraits {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 240px;
+}
+
+#cs-guard-img {
+  height: 220px;
+  object-fit: contain;
+  transition: filter 0.4s ease, transform 0.3s ease;
+}
+
+#cs-monster-img {
+  position: absolute;
+  height: 230px;
+  object-fit: contain;
+  opacity: 0.72;
+  filter: brightness(0.4) drop-shadow(0 0 18px #dc2626);
+  animation: monsterCreep 0.8s ease-out forwards;
+}
+
+@keyframes monsterCreep {
+  from { transform: translateX(90px) scale(0.9); opacity: 0; }
+  to { transform: translateX(26px) scale(1.05); opacity: 0.82; }
+}
+
+#guard-cutscene.infected #cs-guard-img {
+  filter: hue-rotate(-35deg) saturate(2.8) contrast(1.45) brightness(0.62) drop-shadow(0 0 22px #ef4444);
+  animation: shake 0.16s infinite;
+}
+
+#guard-cutscene.infected {
+  background: radial-gradient(circle at center, #5b0912 0%, #050203 85%);
+}
+
+.cs-caption {
+  max-width: 560px;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.7;
+  font-weight: 700;
+  color: #f8fafc;
+  background: rgba(10, 13, 24, 0.88);
+  border: 2px solid #64748b;
+  border-radius: 8px;
+  padding: 12px 18px;
+  white-space: pre-line;
+}
+
+#guard-cutscene.infected .cs-caption {
+  border-color: #ef4444;
+  color: #fecaca;
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+}
+
 @keyframes shake {
   0% { transform: translate(0, 0); }
   25% { transform: translate(-6px, 4px); }

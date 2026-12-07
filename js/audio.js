@@ -103,6 +103,12 @@ class SoundEngine {
     });
   }
 
+  playInfection() {
+    this.playTone(220, 0.4, 'sawtooth', 0.16, 65);
+    setTimeout(() => this.playTone(165, 0.45, 'sawtooth', 0.18, 45), 240);
+    setTimeout(() => this.playTone(90, 0.6, 'square', 0.15, 32), 520);
+  }
+
   startDrone(freq = 55, vol = 0.03) {
     if (this.muted || !this.ctx) return;
     this.stopDrone();
