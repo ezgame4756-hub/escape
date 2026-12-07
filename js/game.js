@@ -762,7 +762,7 @@
   function isSolidTile(map, tx, ty) {
     if (ty < 0 || ty >= map.grid.length || tx < 0 || tx >= map.grid[0].length) return true;
     const ch = map.grid[ty][tx];
-    return ch === '#' || ch === 'D' || ch === 'B' || ch === 'L' || ch === 'S' || ch === 'H';
+    return ch === '#' || ch === 'D' || ch === 'P' || ch === 'B' || ch === 'L' || ch === 'S' || ch === 'H';
   }
 
   function canMoveTo(map, cx, cy, radius = 12) {
@@ -805,6 +805,7 @@
            !document.getElementById('valve-modal').classList.contains('hidden') ||
            !document.getElementById('gallery-modal').classList.contains('hidden') ||
            !document.getElementById('save-modal').classList.contains('hidden') ||
+           !document.getElementById('map-modal').classList.contains('hidden') ||
            !document.getElementById('title-screen').classList.contains('hidden') ||
            !document.getElementById('ending-screen').classList.contains('hidden');
   }
@@ -1128,6 +1129,16 @@
           ctx.fillRect(px + 4, py + 6, TILE_SIZE - 8, TILE_SIZE - 10);
           ctx.fillStyle = '#9c663b';
           ctx.fillRect(px + 6, py + 8, TILE_SIZE - 12, TILE_SIZE - 16);
+        } else if (ch === 'P') {
+          // Teacher's podium: wider dark mahogany + open attendance book on top
+          ctx.fillStyle = '#4a1c14';
+          ctx.fillRect(px + 1, py + 3, TILE_SIZE - 2, TILE_SIZE - 5);
+          ctx.fillStyle = '#6e2c20';
+          ctx.fillRect(px + 3, py + 5, TILE_SIZE - 6, TILE_SIZE - 12);
+          ctx.fillStyle = '#f1f5f9';
+          ctx.fillRect(px + 10, py + 9, 12, 9);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(px + 25, py + 11, 5, 5);
         } else if (ch === 'B') {
           ctx.fillStyle = '#1b4332';
           ctx.fillRect(px + 2, py + 4, TILE_SIZE - 4, TILE_SIZE - 10);
@@ -1384,6 +1395,67 @@
     modal.classList.remove('hidden');
   }
 
+  function openMapModal() {
+    if (!state || !state.running) return;
+    const modal = document.getElementById('map-modal');
+    const map = MAPS[state.mapId];
+    document.getElementById('map-modal-title').textContent = `🗺️ 현재 위치: ${map.name}`;
+
+    // Render crisp minimap of current map
+    const mCanvas = document.getElementById('minimap-canvas');
+    const mCtx = mCanvas.getContext('2d');
+    const rows = map.grid.length;
+    const cols = map.grid[0].length;
+    const cell = Math.floor(Math.min(mCanvas.width / cols, mCanvas.height / rows));
+    const ox = Math.floor((mCanvas.width - cols * cell) / 2);
+    const oy = Math.floor((mCanvas.height - rows * cell) / 2);
+
+    mCtx.fillStyle = '#070a12';
+    mCtx.fillRect(0, 0, mCanvas.width, mCanvas.height);
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const ch = map.grid[y][x];
+        if (ch === '#') mCtx.fillStyle = '#1e293b';
+        else if (ch === 'T') mCtx.fillStyle = '#a16207';
+        else if (ch === 'H') mCtx.fillStyle = '#0284c7';
+        else if (ch === 'E') mCtx.fillStyle = '#16a34a';
+        else if (ch === 'D' || ch === 'P' || ch === 'B' || ch === 'L' || ch === 'S') mCtx.fillStyle = '#64748b';
+        else mCtx.fillStyle = '#334155';
+        mCtx.fillRect(ox + x * cell, oy + y * cell, cell - 1, cell - 1);
+      }
+    }
+
+    // Player marker
+    const ptx = Math.floor(state.player.x / TILE_SIZE);
+    const pty = Math.floor(state.player.y / TILE_SIZE);
+    mCtx.fillStyle = '#ffb703';
+    mCtx.beginPath();
+    mCtx.arc(ox + ptx * cell + cell / 2, oy + pty * cell + cell / 2, Math.max(3, cell * 0.42), 0, Math.PI * 2);
+    mCtx.fill();
+
+    // School overview zones
+    const zones = [
+      { title: '본관 5층 (3학년동)', ids: ['hallway_5f', 'classroom_3_1'], desc: '3-1반(과학동 출입카드), 5층 자습실' },
+      { title: '본관 4층 (2학년동)', ids: ['classroom_2_1', 'hallway_4f', 'classroom_2_7', 'study_4f'], desc: '2-1반(시작)~2-7반, 4층 자습실' },
+      { title: '본관 3층 (1학년·과학동)', ids: ['hallway_3f', 'classroom_1_1', 'physics_lab', 'chem_lab'], desc: '1-1반, 3층 자습실, 물리지학실, 생명화학실' },
+      { title: '본관 2층 (예체능·과학동)', ids: ['hallway_2f', 'art_room', 'infirmary', 'restroom_2f', 'digital_lab', 'info_lab', 'smart_lab'], desc: '미술실, 보건실, 디지털/정보/지능형과학실' },
+      { title: '본관 1층 & 지하', ids: ['hallway_1f', 'teachers_office', 'basement'], desc: '현관 로비(경비아저씨), 교무실, 지하 보일러실' },
+      { title: '야외 운동장 · 신관 · 교문', ids: ['playground', 'annex_1f', 'annex_2f', 'annex_3f'], desc: '운동장, 신관(체육비품실·강당·관중석), 교문' }
+    ];
+
+    const tree = document.getElementById('school-map-tree');
+    tree.innerHTML = '';
+    zones.forEach((z) => {
+      const card = document.createElement('div');
+      card.className = 'map-zone-card' + (z.ids.includes(state.mapId) ? ' current' : '');
+      card.innerHTML = `<strong>${z.ids.includes(state.mapId) ? '📍 ' : ''}${z.title}</strong><span>${z.desc}</span>`;
+      tree.appendChild(card);
+    });
+
+    modal.classList.remove('hidden');
+  }
+
   function openGallery() {
     const unlocked = getUnlockedEndings();
     const list = document.getElementById('gallery-list');
@@ -1439,6 +1511,7 @@
   });
 
   document.getElementById('dialogue-box').onclick = advanceDialogue;
+  document.getElementById('btn-map').onclick = () => { if (state && state.running) openMapModal(); };
   document.getElementById('btn-inventory').onclick = () => { if (state && state.running) openInventory(); };
   document.getElementById('btn-save').onclick = () => { if (state && state.running) openSaveModal('save'); };
   document.getElementById('btn-mute').onclick = () => {
@@ -1515,7 +1588,11 @@
     }
   }
 
-  // Virtual Touch Pad setup
+  // Block browser right-click context menu & image dragging ("복사하기/이미지 저장" 방지)
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('dragstart', (e) => e.preventDefault());
+
+  // Virtual Joystick setup
   const touchControls = document.getElementById('touch-controls');
   if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 860) {
     touchControls.classList.remove('hidden');
@@ -1524,24 +1601,57 @@
     touchControls.classList.toggle('hidden');
   };
 
-  document.querySelectorAll('.dpad-btn').forEach((btn) => {
-    const code = btn.dataset.key;
-    const press = (e) => {
-      e.preventDefault();
-      keys[code] = true;
-      tapKeys[code] = true;
-      btn.classList.add('active');
-    };
-    const release = (e) => {
-      e.preventDefault();
-      keys[code] = false;
-      btn.classList.remove('active');
-    };
-    btn.addEventListener('pointerdown', press);
-    btn.addEventListener('pointerup', release);
-    btn.addEventListener('pointerleave', release);
-    btn.addEventListener('pointercancel', release);
+  const joyBase = document.getElementById('joystick-base');
+  const joyKnob = document.getElementById('joystick-knob');
+  let joyPointerId = null;
+
+  function updateJoystick(clientX, clientY) {
+    const rect = joyBase.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxDist = rect.width / 2 - 18;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxDist) {
+      dx = (dx / dist) * maxDist;
+      dy = (dy / dist) * maxDist;
+    }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+    const dead = 10;
+    keys['ArrowLeft'] = dx < -dead;
+    keys['ArrowRight'] = dx > dead;
+    keys['ArrowUp'] = dy < -dead;
+    keys['ArrowDown'] = dy > dead;
+  }
+
+  function resetJoystick() {
+    joyPointerId = null;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+    keys['ArrowLeft'] = false;
+    keys['ArrowRight'] = false;
+    keys['ArrowUp'] = false;
+    keys['ArrowDown'] = false;
+  }
+
+  joyBase.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    joyPointerId = e.pointerId;
+    if (joyBase.setPointerCapture) joyBase.setPointerCapture(e.pointerId);
+    updateJoystick(e.clientX, e.clientY);
   });
+
+  joyBase.addEventListener('pointermove', (e) => {
+    if (joyPointerId !== e.pointerId) return;
+    e.preventDefault();
+    updateJoystick(e.clientX, e.clientY);
+  });
+
+  joyBase.addEventListener('pointerup', (e) => {
+    if (joyPointerId === e.pointerId) resetJoystick();
+  });
+  joyBase.addEventListener('pointercancel', resetJoystick);
 
   const touchSprintBtn = document.getElementById('touch-sprint');
   touchSprintBtn.addEventListener('pointerdown', (e) => {
@@ -1577,6 +1687,13 @@
 
     if (!state || !state.running) return;
 
+    if (e.code === 'KeyG') {
+      const m = document.getElementById('map-modal');
+      if (m.classList.contains('hidden')) openMapModal();
+      else m.classList.add('hidden');
+      return;
+    }
+
     if (e.code === 'KeyI' || e.code === 'Tab') {
       const inv = document.getElementById('inventory-modal');
       if (inv.classList.contains('hidden')) openInventory();
@@ -1585,7 +1702,7 @@
     }
 
     if (e.code === 'Escape') {
-      ['inventory-modal', 'keypad-modal', 'breaker-modal', 'valve-modal', 'gallery-modal', 'save-modal'].forEach(id => {
+      ['inventory-modal', 'keypad-modal', 'breaker-modal', 'valve-modal', 'gallery-modal', 'save-modal', 'map-modal'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       return;

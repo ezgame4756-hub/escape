@@ -6,7 +6,7 @@ const ITEMS = {
     id: 'student_id',
     name: '부광고 학생증',
     icon: '🪪',
-    desc: '2학년 1반 24번 학생증. 내 이름이 적혀 있다.'
+    desc: '2학년 1반 20번 학생증. 내 이름이 적혀 있다.'
   },
   art_key: {
     id: 'art_key',
@@ -163,7 +163,7 @@ const MAPS = {
     grid: [
       '##################',
       '#L....BBBB.....TH#',
-      '#..............D.#',
+      '#..............P.#',
       '#..D...D...D...D.#',
       '#................#',
       '#..D...D...D...D.#',
@@ -183,9 +183,9 @@ const MAPS = {
             g.flags.gotStudentId = true;
             g.addItem('student_id');
             g.addItem('choco_bar');
-            g.showDialogue('나', '내 책상 서랍에서 [부광고 학생증]과 [매점 초코바]를 찾았다!\n"2학년 1반 24번... 혹시 다치면 수첩(I)에서 초코바를 꺼내 먹자."');
+            g.showDialogue('나', '내 책상 서랍에서 [부광고 학생증]과 [매점 초코바]를 찾았다!\n"2학년 1반 20번... 혹시 다치면 수첩(I)에서 초코바를 꺼내 먹자."');
           } else {
-            g.showDialogue('나', '2학년 1반 24번... 내 책상이다.');
+            g.showDialogue('나', '2학년 1반 20번... 내 책상이다.');
           }
         }
       },
@@ -223,12 +223,12 @@ const MAPS = {
           }
           const hints = [];
           if (g.flags.readChalkboard) hints.push('칠판: [몇 반 + 오늘 날짜(일)] / [출석 번호 × 2]');
-          if (g.flags.gotStudentId) hints.push('내 책상(학생증): 2학년 1반 24번');
+          if (g.flags.gotStudentId) hints.push('내 책상(학생증): 2학년 1반 20번');
           if (g.flags.readPodium) hints.push('교탁 일지: 11월 24일');
           const hintText = hints.length > 0
             ? '발견한 단서:\n' + hints.join('\n')
             : '아직 단서를 찾지 못했다. 교실 안을 먼저 조사해보자.';
-          g.openKeypad('교실 사물함 자물쇠', hintText, '2548', () => {
+          g.openKeypad('교실 사물함 자물쇠', hintText, '2540', () => {
             g.flags.classroomLockerOpen = true;
             g.addItem('art_key');
             g.addClue('clue_1');

@@ -379,8 +379,81 @@ body {
 }
 
 #gallery-modal,
-#save-modal {
+#save-modal,
+#map-modal {
   z-index: 50;
+}
+
+.map-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  max-height: 360px;
+}
+
+.minimap-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: #070a12;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 10px;
+}
+
+#minimap-canvas {
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.minimap-legend {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.minimap-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 4px;
+}
+
+.school-map-tree {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  font-size: 12px;
+}
+
+.map-zone-card {
+  background: #111729;
+  border: 1px solid #334155;
+  border-radius: 5px;
+  padding: 6px 8px;
+  color: #94a3b8;
+}
+
+.map-zone-card.current {
+  border-color: var(--accent-amber);
+  background: #1e2942;
+  color: #fff;
+}
+
+.map-zone-card strong {
+  display: block;
+  color: #e2e8f0;
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+
+.map-zone-card.current strong {
+  color: var(--accent-amber);
 }
 
 .modal-box {
@@ -788,32 +861,31 @@ body {
   touch-action: none;
 }
 
-.dpad {
-  display: grid;
-  grid-template-columns: 44px 44px 44px;
-  grid-template-rows: 40px 40px 40px;
-  gap: 4px;
-}
-
-.dpad-up { grid-column: 2; grid-row: 1; }
-.dpad-left { grid-column: 1; grid-row: 2; }
-.dpad-right { grid-column: 3; grid-row: 2; }
-.dpad-down { grid-column: 2; grid-row: 3; }
-
-.dpad-btn {
-  background: #1e293b;
-  color: #f8fafc;
-  border: 1px solid #475569;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
+.joystick-base {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
+  border: 2px solid #475569;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.65);
   touch-action: none;
 }
 
-.dpad-btn:active, .dpad-btn.active {
-  background: #3b4c7a;
-  border-color: var(--accent-amber);
+.joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin-left: -23px;
+  margin-top: -23px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #64748b, #334155);
+  border: 2px solid #94a3b8;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  transition: transform 0.04s linear;
 }
 
 .touch-actions {
