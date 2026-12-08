@@ -14,17 +14,17 @@
   guardSheet.onload = () => { guardSheetReady = true; };
 
   const giantImg = new Image();
-  giantImg.src = 'assets/giant_monster.png';
+  giantImg.src = 'assets/giant_sheet.png';
   let giantImgReady = false;
   giantImg.onload = () => { giantImgReady = true; };
 
   const chargerImg = new Image();
-  chargerImg.src = 'assets/charger_monster.png';
+  chargerImg.src = 'assets/charger_sheet.png';
   let chargerImgReady = false;
   chargerImg.onload = () => { chargerImgReady = true; };
 
   const stalkerImg = new Image();
-  stalkerImg.src = 'assets/phantom_stalker.png';
+  stalkerImg.src = 'assets/stalker_sheet.png';
   let stalkerImgReady = false;
   stalkerImg.onload = () => { stalkerImgReady = true; };
 
@@ -1515,32 +1515,34 @@
       }
     }
 
-    // Draw Guard NPC if present in 1F
+    // Draw Guard NPC if present in 1F (with subtle radio idle animation)
     if (state.mapId === 'hallway_1f' && !state.flags.guardSacrificed && guardSheetReady) {
       const gx = 8 * TILE_SIZE + TILE_SIZE / 2;
       const gy = 10 * TILE_SIZE + TILE_SIZE / 2;
-      ctx.drawImage(guardSheet, 1 * 128, 5 * 160, 128, 160, gx - 24, gy - 44, 48, 60);
+      const gCol = Math.floor(performance.now() / 700) % 2;
+      ctx.drawImage(guardSheet, gCol * 128, 5 * 160, 128, 160, gx - 24, gy - 44, 48, 60);
     }
 
     // Draw other story NPCs
+    const idleFrame = Math.floor(performance.now() / 450) % 2;
     if (state.mapId === 'classroom_2_4') {
-      drawNpcCharacter(6 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#6b21a8', '#e9d5ff', '여학생?');
+      drawNpcCharacter(6 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#6b21a8', '#e9d5ff', '여학생?', 'down', idleFrame);
     } else if (state.mapId === 'classroom_3_3') {
-      drawNpcCharacter(9 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#1e40af', '#fde68a', '김성호');
+      drawNpcCharacter(9 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#1e40af', '#fde68a', '김성호', 'down', idleFrame);
     } else if (state.mapId === 'classroom_1_3') {
-      drawNpcCharacter(6 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#0f766e', '#fef08a', '박민수');
+      drawNpcCharacter(6 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#0f766e', '#fef08a', '박민수', 'down', idleFrame);
     } else if (state.mapId === 'classroom_2_2' && !state.flags.escortYujin && !state.flags.yujinDead && !state.flags.savedYujin) {
-      drawNpcCharacter(6 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#0369a1', '#fde68a', '한유진');
+      drawNpcCharacter(6 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#0369a1', '#fde68a', '한유진', 'down', idleFrame);
     } else if (state.mapId === 'study_4f' && state.flags.savedYujin) {
-      drawNpcCharacter(7 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#0369a1', '#fde68a', '한유진');
+      drawNpcCharacter(7 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#0369a1', '#fde68a', '한유진', 'down', idleFrame);
     } else if (state.mapId === 'chem_lab' && !state.flags.metTeacher) {
-      drawNpcCharacter(10 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#f8fafc', '#fde68a', '최도현T');
+      drawNpcCharacter(10 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#f8fafc', '#fde68a', '최도현T', 'down', idleFrame);
     }
 
-    // Draw Escorted NPC (한유진) following behind player!
+    // Draw Escorted NPC (한유진) walking naturally behind player!
     if (state.flags.escortYujin && !state.flags.yujinDead && !state.hiding) {
       const off = { up: [0, 26], down: [0, -26], left: [26, 0], right: [-26, 0] }[state.player.dir] || [0, 26];
-      drawNpcCharacter(state.player.x + off[0], state.player.y + off[1], '#0369a1', '#fde68a', '한유진');
+      drawNpcCharacter(state.player.x + off[0], state.player.y + off[1], '#0369a1', '#fde68a', '한유진', state.player.dir, state.player.walkFrame);
     }
 
     // Draw Player (if not hiding)
@@ -1589,25 +1591,51 @@
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
-  function drawNpcCharacter(x, y, coatColor, skinColor, nameTag) {
+  function drawNpcCharacter(x, y, coatColor, skinColor, nameTag, dir = 'down', walkFrame = 0) {
+    const bob = (walkFrame % 2 === 1) ? -2 : 0;
+    const legOffset = walkFrame === 1 ? 3 : walkFrame === 3 ? -3 : 0;
+
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath();
     ctx.ellipse(x, y + 14, 10, 5, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Legs
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x - 6, y + 4 + legOffset, 5, 10);
+    ctx.fillRect(x + 1, y + 4 - legOffset, 5, 10);
+
+    // Coat
     ctx.fillStyle = coatColor;
-    ctx.fillRect(x - 9, y - 10, 18, 18);
+    ctx.fillRect(x - 9, y - 10 + bob, 18, 16);
+
+    // Head
     ctx.fillStyle = skinColor;
     ctx.beginPath();
-    ctx.arc(x, y - 16, 9, 0, Math.PI * 2);
+    ctx.arc(x, y - 16 + bob, 9, 0, Math.PI * 2);
     ctx.fill();
+
+    // Hair
     ctx.fillStyle = '#09090b';
     ctx.beginPath();
-    ctx.arc(x, y - 19, 9, Math.PI, Math.PI * 2);
+    ctx.arc(x, y - 19 + bob, 9, Math.PI, Math.PI * 2);
     ctx.fill();
+
+    // Eyes based on dir
+    ctx.fillStyle = '#09090b';
+    if (dir === 'down') {
+      ctx.fillRect(x - 4, y - 16 + bob, 2, 3);
+      ctx.fillRect(x + 2, y - 16 + bob, 2, 3);
+    } else if (dir === 'left') {
+      ctx.fillRect(x - 6, y - 16 + bob, 2, 3);
+    } else if (dir === 'right') {
+      ctx.fillRect(x + 4, y - 16 + bob, 2, 3);
+    }
+
     ctx.fillStyle = '#e2e8f0';
     ctx.font = 'bold 10px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(nameTag, x, y - 30);
+    ctx.fillText(nameTag, x, y - 30 + bob);
   }
 
   function drawPlayer(p) {
@@ -1694,26 +1722,41 @@
     const baseW = isGiant ? 74 : 50;
     const baseH = isGiant ? 94 : 62;
 
-    if (isGiant && giantImgReady) {
-      const stretchX = mutated ? 1.12 + Math.sin(nowSec * 20) * 0.1 : 1;
-      const stretchY = mutated ? 0.94 + Math.cos(nowSec * 16) * 0.08 : 1;
-      const dw = baseW * stretchX;
-      const dh = baseH * stretchY;
-      const jitter = mutated ? Math.sin(nowSec * 32) * 3 : 0;
-      ctx.drawImage(giantImg, x - dw / 2 + jitter, y - dh + 16, dw, dh);
-    } else if (isStalker && stalkerImgReady) {
-      const bob = Math.sin(nowSec * 4) * 3;
-      const dw = 52;
-      const dh = 66;
-      ctx.globalAlpha = m.frozenByGaze ? 0.72 : 0.96;
-      ctx.drawImage(stalkerImg, x - dw / 2, y - dh + 16 + bob, dw, dh);
+    if ((isGiant && giantImgReady) || (isStalker && stalkerImgReady) || (isCharger && chargerImgReady)) {
+      const sheet4 = isGiant ? giantImg : (isStalker ? stalkerImg : chargerImg);
+      const dirRow = { down: 0, left: 1, right: 2, up: 3 }[m.dir] || 0;
+      const col = m.walkFrame % 4;
+      const dwBase = isGiant ? 74 : 52;
+      const dhBase = isGiant ? 94 : 64;
+
+      if (isStalker) ctx.globalAlpha = m.frozenByGaze ? 0.72 : 0.96;
+
+      if (mutated) {
+        const stretchX = 1.14 + Math.sin(nowSec * 22) * 0.12;
+        const stretchY = 0.92 + Math.cos(nowSec * 18) * 0.1;
+        const dw = dwBase * stretchX;
+        const dh = dhBase * stretchY;
+        const slices = 5;
+        for (let s = 0; s < slices; s++) {
+          const sy = s * (160 / slices);
+          const sh = 160 / slices;
+          const dy = (y - dh + 16) + s * (dh / slices);
+          const dsh = dh / slices;
+          const jitter = Math.sin(nowSec * 36 + s * 2.1) * 4.2;
+          ctx.drawImage(sheet4, col * 128, dirRow * 160 + sy, 128, sh, x - dw / 2 + jitter, dy, dw, dsh);
+        }
+        ctx.fillStyle = '#ff0033';
+        ctx.shadowColor = '#ff0033';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(x - 5, y - dh + 26, 2.5, 0, Math.PI * 2);
+        ctx.arc(x + 5, y - dh + 26, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        ctx.drawImage(sheet4, col * 128, dirRow * 160, 128, 160, x - dwBase / 2, y - dhBase + 16, dwBase, dhBase);
+      }
       ctx.globalAlpha = 1;
-    } else if (isCharger && chargerImgReady) {
-      const stretchX = mutated ? 1.18 + Math.sin(nowSec * 24) * 0.12 : 1;
-      const dw = 54 * stretchX;
-      const dh = 64;
-      const jitter = mutated ? Math.sin(nowSec * 36) * 4 : 0;
-      ctx.drawImage(chargerImg, x - dw / 2 + jitter, y - dh + 16, dw, dh);
     } else {
       const useGuard = m.type === 'guard';
       const sheet = useGuard ? guardSheet : monsterSheet;
