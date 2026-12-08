@@ -220,10 +220,29 @@
     updateTitleGalleryCount();
   }
 
+  const SAVE_VERSION = 3;
+
   function getSaveSlots() {
     try {
       const raw = localStorage.getItem('bugwang_slots') || '{}';
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      // Cut off incompatible legacy saves automatically
+      const valid = {};
+      let changed = false;
+      for (const [k, v] of Object.entries(parsed)) {
+        if (v && v.version === SAVE_VERSION && v.data && Array.isArray(v.data.monsters)) {
+          valid[k] = v;
+        } else {
+          changed = true;
+        }
+      }
+      if (changed) {
+        try {
+          localStorage.setItem('bugwang_slots', JSON.stringify(valid));
+          localStorage.removeItem('bugwang_save');
+        } catch {}
+      }
+      return valid;
     } catch { return {}; }
   }
 
@@ -232,6 +251,7 @@
     const slots = getSaveSlots();
     const map = MAPS[state.mapId];
     slots[slotNum] = {
+      version: SAVE_VERSION,
       savedAt: new Date().toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
       location: map ? map.name : state.mapId,
       hp: state.player.hp,
