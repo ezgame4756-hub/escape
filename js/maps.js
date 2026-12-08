@@ -139,6 +139,14 @@ const ITEMS = {
     name: '1-3반 동아리실 열쇠',
     icon: '🗝️',
     desc: '3층 1-3반(방송반·오컬트 동아리실) 문을 여는 열쇠. 김성호 선배에게서 받았다.'
+  },
+  reagent: {
+    id: 'reagent',
+    name: '만능 안정 시약',
+    icon: '🧪',
+    usable: true,
+    desc: '[사용 가능] 최도현 선생님이 만든 특제 시약. 체력 1칸 회복 + 공포도를 즉시 0%로 낮춘다.',
+    onUse: (g) => g.useHealItem('reagent', 1, 50, '만능 안정 시약을 마셨다! 체력이 1칸 회복되고 공포도가 0%로 가라앉았다.', true)
   }
 };
 
@@ -172,6 +180,34 @@ const CLUES = {
     id: 'clue_6',
     title: '진실의 쪽지 #6 (신관 3층 관중석)',
     text: '"모든 진실이 모였다. 2층 강당 무대 뒤 방송 장치에 테이프를 넣고 가동한 뒤, 신관 옆 교문을 통해 새벽을 맞이하라!"'
+  }
+};
+
+const MONSTER_LORE = {
+  monster1: {
+    id: 'monster1',
+    title: '👁️ 검은 패딩 괴물 (1998년 보일러실 원혼)',
+    text: '1998년 겨울 시위 중 학교 관계자들에게 쫓겨 지하 보일러실에 갇힌 외부인의 원혼. 억울함에 눈이 붉게 충혈되어 있으며, 밤 11시마다 복도를 헤매다 학생을 보면 기형적으로 변해 쫓아온다.'
+  },
+  blind_giant: {
+    id: 'blind_giant',
+    title: '👁️ 맹목의 거인 (3층의 거대한 그림자)',
+    text: '과거 사고로 시력을 잃은 채 학교 창고에 방치되었던 거구의 체육 특기생 원혼. 앞을 보지 못하지만 발소리와 움직임의 진동에 극도로 민감해, 움직이는 순간 무서운 속도로 덮쳐온다. (대처법: 움직이지 말고 완전히 정지할 것)'
+  },
+  charger: {
+    id: 'charger',
+    title: '👁️ 폭주 돌진체 (5층·강당의 붉은 주자)',
+    text: '수능과 성적 압박을 견디지 못하고 밤늦게까지 복도를 달리다 쓰러진 3학년 원혼. 먹잇감을 포착하면 웅크린 뒤 앞뒤 가리지 않고 일직선으로 돌진한다. (대처법: 돌진 예고 시 옆으로 피해 벽에 부딪히게 할 것)'
+  },
+  guard: {
+    id: 'guard',
+    title: '👁️ 타락한 경비아저씨 (김철수)',
+    text: '1998년 그날, 보일러실의 비명을 듣고도 윗선의 압박에 문을 열지 못했던 죄책감으로 28년간 학교를 지켰다. 학생을 내보내기 위해 홀로 셔터를 막아서다 저주에 삼켜지고 말았다.'
+  },
+  stalker: {
+    id: 'stalker',
+    title: '👁️ 그림자 스토커 (거울의 속삭임)',
+    text: '어둠 속에서 등 뒤로만 스며드는 정체불명의 그림자. 마주 보고 시선을 고정하면 움직임을 멈추지만, 등을 돌리는 순간 순식간에 거리를 좁혀온다. (대처법: 마주 보고 뒷걸음질 칠 것)'
   }
 };
 
@@ -272,7 +308,7 @@ const MAPS = {
     ]
   },
 
-  // 본관 4층 ㄷ자 복도 (넓은 ㄷ자 구조: 위쪽 2-1~2-7반 / 왼쪽 세로축 4층 자습실 / 아래쪽 5층·3층 계단)
+  // 본관 4층 ㄷ자 복도 (넓은 ㄷ자 구조: 다중 괴물 — 검은 패딩 괴물 + 그림자 스토커!)
   hallway_4f: {
     id: 'hallway_4f',
     name: '본관 4층 ㄷ자 복도 (2학년동)',
@@ -280,7 +316,10 @@ const MAPS = {
     wallColor: '#161a24',
     darkness: 0.64,
     hasMonster: true,
-    monsterStart: { x: 24, y: 3 },
+    monsters: [
+      { type: 'monster1', x: 24, y: 3 },
+      { type: 'stalker', x: 20, y: 11 }
+    ],
     grid: [
       '################################',
       '#....H.T..T..T..T..T..T..T..T..#',
@@ -300,7 +339,7 @@ const MAPS = {
     ],
     events: [
       { x: 7, y: 1, label: '2-1반 교실 문', onInteract: (g) => g.changeMap('classroom_2_1', 14, 2, 'down') },
-      { x: 10, y: 1, label: '2-2반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('2-2반', '안쪽에서 걸어 잠겨 있다.'); } },
+      { x: 10, y: 1, label: '2-2반 교실 문 (열림)', onInteract: (g) => g.changeMap('classroom_2_2', 3, 7, 'up') },
       { x: 13, y: 1, label: '2-3반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('2-3반', '굳게 잠겨 있다.'); } },
       { x: 16, y: 1, label: '2-4반 교실 문 (열림)', onInteract: (g) => g.changeMap('classroom_2_4', 3, 7, 'up') },
       { x: 19, y: 1, label: '2-5반 교실 문', onInteract: (g) => { window.soundEngine.playLocked(); g.showDialogue('2-5반', '문이 잠겨 있다.'); } },
@@ -378,6 +417,21 @@ const MAPS = {
             g.showDialogue('자판기', '전원이 꺼져 있어 더는 나오지 않는다.');
           }
         }
+      },
+      {
+        x: 7, y: 5,
+        label: '4층 자습실 안전 구역',
+        onInteract: (g) => {
+          if (g.flags.escortYujin && !g.flags.savedYujin) {
+            g.flags.escortYujin = false;
+            g.flags.savedYujin = true;
+            g.addItem('medkit');
+            g.addItem('sports_drink');
+            g.showDialogue('한유진 (2-2반 반장)', '"와... 드디어 자습실에 무사히 도착했어! 정말 고마워!!\n이건 내가 챙겨뒀던 [구급상자]랑 [이온음료]야. 꼭 살아 나가자!"');
+          } else {
+            g.showDialogue('자습실', '조용해서 잠시 숨을 돌릴 수 있다.');
+          }
+        }
       }
     ]
   },
@@ -433,7 +487,7 @@ const MAPS = {
     ]
   },
 
-  // 본관 5층 3학년동
+  // 본관 5층 3학년동 (다중 괴물: 폭주 돌진체 + 맹목의 거인!)
   hallway_5f: {
     id: 'hallway_5f',
     name: '본관 5층 ㄷ자 복도 (3학년동)',
@@ -441,7 +495,10 @@ const MAPS = {
     wallColor: '#141720',
     darkness: 0.66,
     hasMonster: true,
-    monsterStart: { x: 18, y: 3 },
+    monsters: [
+      { type: 'charger', x: 18, y: 3 },
+      { type: 'blind_giant', x: 12, y: 11 }
+    ],
     grid: [
       '########################',
       '#..H..T...T...H...T....#',
@@ -517,7 +574,7 @@ const MAPS = {
     ]
   },
 
-  // 본관 3층 ㄷ자 복도 (넓은 ㄷ자 구조: 위쪽 1학년 교실 / 세로축 3층 자습실 / 아래쪽 물리지학실·생명화학실)
+  // 본관 3층 ㄷ자 복도 (다중 괴물: 맹목의 거인 + 검은 패딩 괴물!)
   hallway_3f: {
     id: 'hallway_3f',
     name: '본관 3층 ㄷ자 복도 (1학년·과학동)',
@@ -525,7 +582,10 @@ const MAPS = {
     wallColor: '#151a24',
     darkness: 0.65,
     hasMonster: true,
-    monsterStart: { x: 14, y: 11 },
+    monsters: [
+      { type: 'blind_giant', x: 14, y: 11 },
+      { type: 'monster1', x: 24, y: 3 }
+    ],
     grid: [
       '################################',
       '#....H.T...T...T...H...T.......#',
@@ -703,6 +763,20 @@ const MAPS = {
       { x: 1, y: 1, label: '시약장 뒤 (숨기)', onInteract: (g) => g.toggleHide() },
       { x: 14, y: 1, label: '후드 캐비닛 (숨기)', onInteract: (g) => g.toggleHide() },
       {
+        x: 10, y: 5,
+        label: '최도현 선생님 (과학교사)',
+        npcType: 'teacher',
+        onInteract: (g) => {
+          if (!g.flags.metTeacher) {
+            g.flags.metTeacher = true;
+            g.addItem('reagent');
+            g.showDialogue('최도현 선생님', '"학생!! 살아 있었구나! 난 교무실에 비치된 비상 열쇠를 찾으러 먼저 내려가 볼 테니,\n이 [만능 안정 시약]을 챙겨서 조심히 따라와!"');
+          } else {
+            g.showDialogue('생명화학실', '최도현 선생님은 방금 전 1층 교무실 쪽으로 급히 내려가셨다...');
+          }
+        }
+      },
+      {
         x: 7, y: 1,
         label: '화학 실험대 (중화 반응 퍼즐)',
         onInteract: (g) => {
@@ -734,7 +808,7 @@ const MAPS = {
     ]
   },
 
-  // 본관 2층 ㄷ자 복도 (넓은 ㄷ자 구조: 위쪽 미술실·보건실·화장실 / 아래쪽 디지털사이언스랩·정보실·지능형과학실)
+  // 본관 2층 ㄷ자 복도 (다중 괴물: 검은 패딩 괴물 + 폭주 돌진체!)
   hallway_2f: {
     id: 'hallway_2f',
     name: '본관 2층 ㄷ자 복도 (예체능·과학동)',
@@ -742,7 +816,10 @@ const MAPS = {
     wallColor: '#161a24',
     darkness: 0.66,
     hasMonster: true,
-    monsterStart: { x: 20, y: 3 },
+    monsters: [
+      { type: 'monster1', x: 20, y: 3 },
+      { type: 'charger', x: 14, y: 11 }
+    ],
     grid: [
       '################################',
       '#....H..T...T....B...H...T.....#',
@@ -1134,6 +1211,12 @@ const MAPS = {
         x: 4, y: 1,
         label: '교무실 문',
         onInteract: (g) => {
+          if (g.flags.metTeacher && !g.flags.sawTeacherDead) {
+            g.flags.sawTeacherDead = true;
+            g.addItem('choco_bar');
+            g.showDialogue('교무실 문 앞', '교무실 문 앞에 최도현 선생님의 안경이 깨진 채 핏자국과 함께 떨어져 있다...\n미처 문을 열지 못하고 괴물에게 당하신 모양이다. 떨어져 있던 [매점 초코바]를 챙겼다.');
+            return;
+          }
           if (g.hasItem('office_key')) g.changeMap('teachers_office', 8, 10, 'up');
           else { window.soundEngine.playLocked(); g.showDialogue('나', '잠겨 있다. [교무실 열쇠]가 필요하다. (2층 미술실 확인)'); }
         }
@@ -1273,7 +1356,7 @@ const MAPS = {
     ]
   },
 
-  // 운동장 (본관 정문 앞 -> 맞은편 신관 / 신관 옆 교문 / 괴물 2: 타락한 경비아저씨!)
+  // 운동장 (다중 괴물: 타락한 경비아저씨 + 그림자 스토커!)
   playground: {
     id: 'playground',
     name: '부광고 운동장',
@@ -1281,8 +1364,10 @@ const MAPS = {
     wallColor: '#141a18',
     darkness: 0.68,
     hasMonster: true,
-    monsterType: 'guard',
-    monsterStart: { x: 15, y: 7 },
+    monsters: [
+      { type: 'guard', x: 15, y: 7 },
+      { type: 'stalker', x: 25, y: 11 }
+    ],
     grid: [
       '################################',
       '#.............TTT..............#',
@@ -1404,7 +1489,7 @@ const MAPS = {
     ]
   },
 
-  // 신관 2층 강당
+  // 신관 2층 강당 (다중 괴물: 폭주 돌진체 + 검은 패딩 괴물!)
   annex_2f: {
     id: 'annex_2f',
     name: '신관 2층 강당',
@@ -1412,7 +1497,10 @@ const MAPS = {
     wallColor: '#191311',
     darkness: 0.58,
     hasMonster: true,
-    monsterStart: { x: 4, y: 6 },
+    monsters: [
+      { type: 'charger', x: 4, y: 6 },
+      { type: 'monster1', x: 15, y: 4 }
+    ],
     grid: [
       '####################',
       '#H.......S........H#',
@@ -1442,7 +1530,7 @@ const MAPS = {
           }
           if (g.hasItem('truth_evidence')) {
             g.flags.truthBroadcast = true;
-            g.state.monster.active = false;
+            g.state.monsters = [];
             g.setChaseMode(false);
             window.soundEngine.playPickup();
             g.showDialogue(
@@ -1498,6 +1586,64 @@ const MAPS = {
     ]
   },
 
+  classroom_2_2: {
+    id: 'classroom_2_2',
+    name: '본관 4층 2-2반 교실',
+    floorColor: '#352c24',
+    wallColor: '#1a1e2a',
+    darkness: 0.56,
+    hasMonster: false,
+    grid: [
+      '##############',
+      '#H...BBBB...H#',
+      '#............#',
+      '#..D..D..D...#',
+      '#............#',
+      '#..D..S..D...#',
+      '#............#',
+      '#..T.........#',
+      '##############'
+    ],
+    events: [
+      { x: 3, y: 7, label: '4층 복도 문', onInteract: (g) => g.changeMap('hallway_4f', 10, 2, 'down') },
+      { x: 1, y: 1, label: '사물함 (숨기)', onInteract: (g) => g.toggleHide() },
+      { x: 12, y: 1, label: '청소도구함 (숨기)', onInteract: (g) => g.toggleHide() },
+      {
+        x: 6, y: 5,
+        label: '한유진 (2-2반 반장)',
+        npcType: 'yujin',
+        onInteract: (g) => {
+          if (g.flags.yujinDead) {
+            g.showDialogue('2-2반', '유진이가 있던 빈자리만 쓸쓸히 남아 있다...');
+            return;
+          }
+          if (g.flags.savedYujin) {
+            g.showDialogue('2-2반', '유진이는 4층 자습실 안전 구역에서 무사히 쉬고 있다.');
+            return;
+          }
+          if (g.flags.escortYujin) {
+            g.showDialogue('한유진', '"지금 바로 복도 왼쪽 끝 [4층 자습실]로 데려다줘! 괴물에게 들키면 안 돼!"');
+            return;
+          }
+          g.showDialogue(
+            '한유진 (2-2반 반장)',
+            '"아, 1반 학생! 나 혼자서는 복도에 있는 괴물들 때문에 못 나가겠어...\n혹시 복도 왼쪽 끝에 있는 [4층 자습실]까지만 같이 가줄 수 있어?"',
+            [
+              {
+                label: '같이 4층 자습실로 데려다준다 (호위 시작)',
+                action: () => {
+                  g.flags.escortYujin = true;
+                  g.showToast('🤝 한유진 호위 시작! (4층 자습실로 이동)');
+                }
+              },
+              { label: '위험하니 여기에 숨어 있으라고 한다', action: () => {} }
+            ]
+          );
+        }
+      }
+    ]
+  },
+
   // ===== 신규 개방 교실 및 자습실 =====
   classroom_2_4: {
     id: 'classroom_2_4',
@@ -1526,7 +1672,7 @@ const MAPS = {
         label: '2-4반 출석부 (반전 단서)',
         onInteract: (g) => {
           g.flags.read24Roster = true;
-          g.showDialogue('2-4반 출석부', '한 페이지가 붉게 얼룩져 있다...\n"2학년 4반 13번 — 공석(1998년 이후 영구 결번)"\n잠깐... 그럼 교실 한가운데 앉아 있는 저 학생은 누구지?!');
+          g.showDialogue('2-4반 출석부', '한 페이지가 붉게 얼룩져 있다...\n"2학년 4반 13번 — 공석(1998년 이후 영구 결번)"\n잠깐... 게다가 부광고는 **남고**잖아!! 그런데 왜 교실 한가운데에 **여학생**이 앉아 있는 거지?!');
         }
       },
       {
@@ -1535,23 +1681,23 @@ const MAPS = {
         npcType: 'ghost_girl',
         onInteract: (g) => {
           if (g.flags.gotTalisman) {
-            g.showDialogue('어둠 속의 속삭임', '"...뒤돌아보지 마. 네 그림자가 하나 더 늘었어."');
+            g.showDialogue('어둠 속의 속삭임', '"...남고에 여자가 있을 리 없잖아? 후훗... 뒤돌아보지 마."');
             return;
           }
           g.showDialogue(
             '정체불명의 여학생',
-            '고개를 푹 숙인 여학생이 조용히 중얼거린다.\n"저기... 내 옆자리에 누가 계속 앉아 있는 거 보이지? 1998년부터 거기 있었대...\n너도 내 옆에 앉아볼래?"',
+            '남고인 부광고 한복판에서, 동복 치마를 입은 여학생이 고개를 푹 숙인 채 중얼거린다.\n"저기... 내 옆자리에 누가 계속 앉아 있는 거 보이지? 1998년부터 거기 있었대...\n어머, 너는 왜 그렇게 놀라? 내가 여기 있으면 안 되는 이유라도 있어?"',
             [
               {
-                label: '정중히 거절하고 책상 밑에 떨어진 부적을 줍는다',
+                label: '소름이 돋아 무시하고 책상 밑 부적만 챙긴다',
                 action: () => {
                   g.flags.gotTalisman = true;
                   g.addItem('talisman');
-                  g.showDialogue('나', '소름이 돋아 급히 [오컬트 부적]만 챙겨 물러났다!\n(괴물에게 잡힐 때 1회 방어해 주는 부적이다)');
+                  g.showDialogue('나', '부광고는 남고다... 저건 사람이 아니야!\n급히 [오컬트 부적]만 챙겨 물러났다!');
                 }
               },
               {
-                label: '호기심에 옆자리를 자세히 들여다본다 (위험)',
+                label: '호기심에 얼굴과 옆자리를 자세히 들여다본다 (위험)',
                 action: () => g.triggerEnding('bad_ghost_2_4')
               }
             ]

@@ -49,25 +49,35 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   background: var(--panel-bg);
   border: 2px solid var(--border-dark);
   border-radius: 8px;
-  padding: 8px 14px;
+  padding: 7px 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
 }
 
 .location-badge {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--accent-amber);
+  min-width: 0;
+  max-width: 190px;
+}
+
+#location-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pulse-dot {
   width: 8px;
   height: 8px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: var(--accent-red);
   box-shadow: 0 0 8px var(--accent-red);
@@ -82,31 +92,35 @@ body {
 .hud-stats {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .stat-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 5px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .stat-label {
   color: var(--text-muted);
   font-weight: 700;
   font-size: 11px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.3px;
 }
 
 .hearts {
-  font-size: 14px;
-  letter-spacing: 2px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  white-space: nowrap;
 }
 
 .stamina-bar-bg {
-  width: 72px;
-  height: 10px;
+  width: 54px;
+  height: 9px;
   background: #1e2436;
   border: 1px solid #3c486b;
   border-radius: 5px;
@@ -127,16 +141,18 @@ body {
 .clue-badge {
   background: #1e293b;
   border: 1px solid #475569;
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: 10px;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 11px;
   color: #38bdf8;
+  white-space: nowrap;
 }
 
 .hud-actions {
   display: flex;
-  gap: 6px;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .hud-btn {
@@ -144,9 +160,10 @@ body {
   color: var(--text-main);
   border: 1px solid #3c486b;
   border-radius: 6px;
-  padding: 5px 10px;
-  font-size: 12px;
+  padding: 5px 8px;
+  font-size: 11.5px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }

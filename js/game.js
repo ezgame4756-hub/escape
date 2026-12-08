@@ -13,6 +13,21 @@
   let guardSheetReady = false;
   guardSheet.onload = () => { guardSheetReady = true; };
 
+  const giantImg = new Image();
+  giantImg.src = 'assets/giant_monster.png';
+  let giantImgReady = false;
+  giantImg.onload = () => { giantImgReady = true; };
+
+  const chargerImg = new Image();
+  chargerImg.src = 'assets/charger_monster.png';
+  let chargerImgReady = false;
+  chargerImg.onload = () => { chargerImgReady = true; };
+
+  const stalkerImg = new Image();
+  stalkerImg.src = 'assets/phantom_stalker.png';
+  let stalkerImgReady = false;
+  stalkerImg.onload = () => { stalkerImgReady = true; };
+
   // Ending definitions
   const ENDINGS = {
     bad_caught_m1: {
@@ -91,7 +106,7 @@
       badge: 'BAD ENDING 3',
       title: '엔딩 9: 2-4반의 빈 자리',
       showImg: false,
-      text: '2학년 4반 한가운데, 아무도 없어야 할 13번 빈자리를 들여다본 순간\n싸늘한 손목이 내 어깨를 꽉 붙잡았다.\n\n"어머... 너도 내 옆자리가 마음에 들었구나? 이제 여기서 영원히 같이 자습하자..."\n다음 날 아침, 2-4반의 공석이 하나 더 늘어났다.'
+      text: '남고인 부광고에 여학생이 있을 리 없다는 걸 깨달았을 땐 이미 늦었다.\n13번 빈자리를 들여다본 순간, 찢어질 듯 웃는 목소리와 함께 싸늘한 손목이 내 어깨를 꽉 붙잡았다.\n\n"어머... 이제야 눈치챘네? 여기 남고 맞는데... 나랑 영원히 자습할래?"\n다음 날 아침, 2-4반의 공석이 하나 더 늘어났다.'
     }
   };
 
@@ -129,20 +144,8 @@
         flashlightBoost: 0,
         invulnTimer: 0
       },
-      monster: {
-        active: false,
-        x: 0,
-        y: 0,
-        dir: 'left',
-        walkFrame: 0,
-        walkTimer: 0,
-        chasing: false,
-        loseSightTimer: 0,
-        stunTimer: 0,
-        patrolTarget: null,
-        pauseTimer: 0,
-        pendingFollow: null
-      },
+      monsters: [],
+      pendingFollow: null,
       hiding: false,
       items: [],
       clues: [],
@@ -166,6 +169,7 @@
         readSeniorTwist: false,
         savedSenior: false,
         savedJunior: false,
+        seenMonsters: [],
         lastFloor: '4f'
       }
     };
@@ -388,11 +392,12 @@
     updateHud();
   }
 
-  function useHealItem(itemId, hpGain, stmGain, msg) {
+  function useHealItem(itemId, hpGain, stmGain, msg, resetFear = false) {
     const p = state.player;
     const needsHp = hpGain > 0 && p.hp < p.maxHp;
     const needsStm = stmGain > 0 && (p.stamina < 100 || p.exhausted);
-    if (!needsHp && !needsStm) {
+    const needsFear = resetFear && (p.fear || 0) > 0;
+    if (!needsHp && !needsStm && !needsFear) {
       showDialogue('나', '체력과 스태미나가 이미 가득 차 있다. 아껴두었다가 필요할 때 사용하자.');
       return false;
     }
@@ -403,7 +408,7 @@
       p.stamina = Math.min(100, p.stamina + stmGain);
       if (stmGain >= 100) p.exhausted = false;
     }
-    p.fear = Math.max(0, (p.fear || 0) - 20);
+    p.fear = resetFear ? 0 : Math.max(0, (p.fear || 0) - 20);
     window.soundEngine.playPickup();
     updateHud();
     showDialogue('나', msg);
@@ -412,14 +417,23 @@
 
   function useRadio() {
     window.soundEngine.playBeep(true);
-    if (!state.monster.active) {
+    if (!state.monsters || state.monsters.length === 0) {
       showDialogue('경비원 무전기', '치직— ...현재 구역에는 괴물의 기척이 느껴지지 않는다.');
       return;
     }
-    const dist = Math.hypot(state.player.x - state.monster.x, state.player.y - state.monster.y);
-    const tiles = Math.round(dist / TILE_SIZE);
-    const label = state.monster.type === 'guard' ? '타락한 경비아저씨' : '검은 패딩 괴물';
-    showDialogue('경비원 무전기', `치직— 경고!\n현재 구역에 [${label}]이(가) 배회 중이다! (거리: 약 ${tiles}칸)`);
+    const names = {
+      guard: '타락한 경비아저씨',
+      blind_giant: '맹목의 거인 (가만히 있으면 지나감)',
+      charger: '폭주 돌진체 (직진 돌진! 옆으로 회피)',
+      stalker: '그림자 스토커 (마주보면 멈춤! 등 돌리지 말 것)',
+      monster1: '검은 패딩 괴물'
+    };
+    const lines = state.monsters.map((m) => {
+      const dist = Math.hypot(state.player.x - m.x, state.player.y - m.y);
+      const tiles = Math.round(dist / TILE_SIZE);
+      return `• ${names[m.type] || '괴물'} (거리: 약 ${tiles}칸)`;
+    });
+    showDialogue('경비원 무전기', `치직— 경고! 현재 구역에 ${state.monsters.length}체의 괴물이 배회 중:\n` + lines.join('\n'));
   }
 
   function updateHud() {
@@ -437,7 +451,11 @@
     document.getElementById('clue-count').textContent = `${state.clues.length} / 6`;
 
     const fearEl = document.getElementById('fear-badge');
-    if (fearEl) fearEl.textContent = `${Math.round(state.player.fear || 0)}%`;
+    if (fearEl) {
+      const f = Math.round(state.player.fear || 0);
+      fearEl.textContent = f >= 80 ? `${f}% (패닉)` : f >= 50 ? `${f}% (불안)` : `${f}%`;
+      fearEl.style.color = f >= 80 ? '#ef4444' : f >= 50 ? '#fb923c' : '#94a3b8';
+    }
     const boostEl = document.getElementById('boost-badge');
     if (boostEl) {
       const b = Math.ceil(state.player.flashlightBoost || 0);
@@ -463,9 +481,30 @@
     else txt.textContent = '신관 옆 부광고 교문으로 탈출하기!';
   }
 
+  function makeMonsterInstance(type, x, y) {
+    return {
+      type: type || 'monster1',
+      x,
+      y,
+      dir: 'left',
+      walkFrame: 0,
+      walkTimer: 0,
+      chasing: false,
+      loseSightTimer: 0,
+      stunTimer: 0,
+      chargeState: 'idle',
+      chargeTimer: 0,
+      chargeDx: 0,
+      chargeDy: 0,
+      patrolTarget: null,
+      pauseTimer: 0
+    };
+  }
+
   // Map Transitions
   function changeMap(mapId, tileX, tileY, dir = 'down') {
-    const wasChasing = state.monster.active && state.monster.chasing;
+    const chaser = (state.monsters || []).find(m => m.chasing);
+    const wasChasing = !!chaser;
     if (state.mapId === 'hallway_4f') state.flags.lastFloor = '4f';
     if (state.mapId === 'hallway_2f') state.flags.lastFloor = '2f';
 
@@ -478,30 +517,46 @@
     document.getElementById('hiding-overlay').classList.add('hidden');
 
     const map = MAPS[mapId];
-    state.monster.patrolTarget = null;
-    state.monster.pendingFollow = null;
+    state.monsters = [];
+    state.pendingFollow = null;
 
-    if (map.hasMonster && map.monsterStart && !state.flags.truthBroadcast) {
-      state.monster.active = true;
-      state.monster.type = map.monsterType || 'monster1';
-      state.monster.x = map.monsterStart.x * TILE_SIZE + TILE_SIZE / 2;
-      state.monster.y = map.monsterStart.y * TILE_SIZE + TILE_SIZE / 2;
-      state.monster.chasing = false;
-      state.monster.loseSightTimer = 0;
+    if (map.hasMonster && !state.flags.truthBroadcast) {
+      const spawns = map.monsters || (map.monsterStart ? [{ type: map.monsterType || 'monster1', x: map.monsterStart.x, y: map.monsterStart.y }] : []);
+      if (!state.flags.seenMonsters) state.flags.seenMonsters = [];
+
+      spawns.forEach((sp, idx) => {
+        let mx = sp.x * TILE_SIZE + TILE_SIZE / 2;
+        let my = sp.y * TILE_SIZE + TILE_SIZE / 2;
+        if (Math.hypot(mx - state.player.x, my - state.player.y) < 220) {
+          let bestTile = null;
+          let bestDist = -1;
+          for (let ty = 1; ty < map.grid.length - 1; ty++) {
+            for (let tx = 1; tx < map.grid[ty].length - 1; tx++) {
+              if (!isSolidTile(map, tx, ty)) {
+                const wx = tx * TILE_SIZE + TILE_SIZE / 2;
+                const wy = ty * TILE_SIZE + TILE_SIZE / 2;
+                const d = Math.hypot(wx - state.player.x, wy - state.player.y) - idx * 35;
+                if (d > bestDist) { bestDist = d; bestTile = { wx, wy }; }
+              }
+            }
+          }
+          if (bestTile) { mx = bestTile.wx; my = bestTile.wy; }
+        }
+        const inst = makeMonsterInstance(sp.type, mx, my);
+        state.monsters.push(inst);
+        if (!state.flags.seenMonsters.includes(inst.type)) {
+          state.flags.seenMonsters.push(inst.type);
+        }
+      });
+      state.player.invulnTimer = Math.max(state.player.invulnTimer || 0, 1.5);
     } else if (wasChasing && !state.flags.truthBroadcast) {
-      // Monster stalks you through the door!
-      state.monster.active = false;
-      state.monster.chasing = false;
-      state.monster.pendingFollow = {
+      state.pendingFollow = {
         mapId,
-        type: state.monster.type || 'monster1',
+        type: chaser.type || 'monster1',
         x: tileX * TILE_SIZE + TILE_SIZE / 2,
         y: tileY * TILE_SIZE + TILE_SIZE / 2,
-        delay: 1.8
+        delay: 1.9
       };
-    } else {
-      state.monster.active = false;
-      state.monster.chasing = false;
     }
     setChaseMode(false);
     updateHud();
@@ -1035,7 +1090,8 @@
     if (p.flashlightBoost > 0) p.flashlightBoost = Math.max(0, p.flashlightBoost - dt);
 
     // Fear level update
-    if (state.monster.active && state.monster.chasing) {
+    const anyChasingNow = (state.monsters || []).some(m => m.chasing);
+    if (anyChasingNow) {
       p.fear = Math.min(100, (p.fear || 0) + 12 * dt);
     } else if (map.darkness >= 0.7 && !state.hiding && p.flashlightBoost <= 0) {
       p.fear = Math.min(100, (p.fear || 0) + 2.2 * dt);
@@ -1044,6 +1100,7 @@
     }
 
     let playerSprinting = false;
+    let playerMoving = false;
     if (!state.hiding) {
       let dx = 0, dy = 0;
       const up = keys['ArrowUp'] || keys['KeyW'] || keys['w'] || keys['arrowup'];
@@ -1064,8 +1121,12 @@
       for (const k in tapKeys) delete tapKeys[k];
 
       const moving = dx !== 0 || dy !== 0;
+      playerMoving = moving;
       playerSprinting = moving && !p.exhausted && (keys['ShiftLeft'] || keys['ShiftRight'] || keys['shift']) && p.stamina > 0;
-      const speed = playerSprinting ? 185 : 145;
+      const fearVal = p.fear || 0;
+      const speedMult = fearVal >= 80 ? 0.88 : 1.0;
+      const stmRegenMult = fearVal >= 50 ? 0.72 : 1.0;
+      const speed = (playerSprinting ? 185 : 145) * speedMult;
 
       if (playerSprinting) {
         p.stamina = Math.max(0, p.stamina - 36 * dt);
@@ -1074,7 +1135,7 @@
           p.exhausted = true;
         }
       } else {
-        p.stamina = Math.min(100, p.stamina + 24 * dt);
+        p.stamina = Math.min(100, p.stamina + 24 * stmRegenMult * dt);
         if (p.exhausted && p.stamina >= 100) {
           p.exhausted = false;
         }
@@ -1108,63 +1169,151 @@
     }
 
     // Monster Stalking / Cross-room Follow
-    const m = state.monster;
-    if (m.pendingFollow && m.pendingFollow.mapId === state.mapId) {
-      m.pendingFollow.delay -= dt;
-      if (m.pendingFollow.delay <= 0) {
-        m.active = true;
-        m.x = m.pendingFollow.x;
-        m.y = m.pendingFollow.y;
-        m.chasing = !state.hiding;
-        m.loseSightTimer = 3.0;
-        m.pendingFollow = null;
+    if (state.pendingFollow && state.pendingFollow.mapId === state.mapId) {
+      state.pendingFollow.delay -= dt;
+      if (state.pendingFollow.delay <= 0) {
+        const inst = makeMonsterInstance(state.pendingFollow.type, state.pendingFollow.x, state.pendingFollow.y);
+        inst.chasing = !state.hiding;
+        inst.loseSightTimer = 3.0;
+        if (!state.monsters) state.monsters = [];
+        state.monsters.push(inst);
+        state.pendingFollow = null;
         window.soundEngine.playDoor();
         window.soundEngine.playAlert();
       }
     }
 
-    // Monster AI
-    if (m.active) {
+    // Multiple Monsters AI
+    const mList = state.monsters || [];
+    for (const m of mList) {
       if (m.stunTimer > 0) {
         m.stunTimer = Math.max(0, m.stunTimer - dt);
-        setChaseMode(false);
-        updateHud();
-        return;
+        m.chasing = false;
+        continue;
       }
+
       const dist = Math.hypot(p.x - m.x, p.y - m.y);
       const canSee = !state.hiding && hasLineOfSight(map, m.x, m.y, p.x, p.y);
-      const detectRadius = playerSprinting ? 310 : 230;
-      if (canSee && dist < detectRadius) {
-        m.chasing = true;
-        m.loseSightTimer = 3.0;
-      } else if (m.chasing) {
-        m.loseSightTimer -= dt * (state.hiding ? 2.2 : 1.0);
-        if (m.loseSightTimer <= 0) m.chasing = false;
-      }
-      setChaseMode(m.chasing);
-
       let mdx = 0, mdy = 0;
-      const mSpeed = m.chasing ? 156 : 85;
+      let mSpeed = 85;
 
-      if (m.chasing && !state.hiding) {
-        const step = findBfsDirection(map, m.x, m.y, p.x, p.y);
-        mdx = step.dx;
-        mdy = step.dy;
-      } else {
-        if (m.pauseTimer > 0) {
-          m.pauseTimer -= dt;
+      if (m.type === 'blind_giant') {
+        mSpeed = m.chasing ? 205 : 148;
+        if (canSee && playerMoving && dist < 290) {
+          m.chasing = true;
+          m.loseSightTimer = 1.4;
+        } else if (m.chasing) {
+          if (!playerMoving || state.hiding) m.loseSightTimer -= dt * 3.0;
+          else m.loseSightTimer -= dt;
+          if (m.loseSightTimer <= 0) m.chasing = false;
+        }
+
+        if (m.chasing && !state.hiding && playerMoving) {
+          const step = findBfsDirection(map, m.x, m.y, p.x, p.y);
+          mdx = step.dx; mdy = step.dy;
         } else {
-          if (!m.patrolTarget) m.patrolTarget = pickRandomWalkableTile(map);
-          if (m.patrolTarget) {
-            const gx = m.patrolTarget.x * TILE_SIZE + TILE_SIZE / 2;
-            const gy = m.patrolTarget.y * TILE_SIZE + TILE_SIZE / 2;
-            if (Math.hypot(gx - m.x, gy - m.y) < 16) {
-              m.patrolTarget = null;
-              m.pauseTimer = 0.6 + Math.random() * 0.8;
-            } else {
-              const step = findBfsDirection(map, m.x, m.y, gx, gy);
-              mdx = step.dx;
-              mdy = step.dy;
+          if (m.pauseTimer > 0) m.pauseTimer -= dt;
+          else {
+            if (!m.patrolTarget) m.patrolTarget = pickRandomWalkableTile(map);
+            if (m.patrolTarget) {
+              const gx = m.patrolTarget.x * TILE_SIZE + TILE_SIZE / 2;
+              const gy = m.patrolTarget.y * TILE_SIZE + TILE_SIZE / 2;
+              if (Math.hypot(gx - m.x, gy - m.y) < 16) { m.patrolTarget = null; m.pauseTimer = 0.35; }
+              else { const step = findBfsDirection(map, m.x, m.y, gx, gy); mdx = step.dx; mdy = step.dy; }
+            }
+          }
+        }
+      } else if (m.type === 'stalker') {
+        // Gimmick 3: Weeping Angel! Freezes when player looks at it, creeps fast when player looks away!
+        const dirVec = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[p.dir] || [0, 1];
+        const toMonsterLen = Math.max(1, dist);
+        const dot = ((m.x - p.x) / toMonsterLen) * dirVec[0] + ((m.y - p.y) / toMonsterLen) * dirVec[1];
+        const playerLooking = !state.hiding && canSee && dot > 0.45 && dist < 320;
+        m.frozenByGaze = playerLooking;
+
+        if (playerLooking) {
+          m.chasing = false;
+        } else if (canSee && dist < 340 && !state.hiding) {
+          m.chasing = true;
+          mSpeed = 175;
+          const step = findBfsDirection(map, m.x, m.y, p.x, p.y);
+          mdx = step.dx; mdy = step.dy;
+        } else {
+          m.chasing = false;
+          mSpeed = 95;
+          if (m.pauseTimer > 0) m.pauseTimer -= dt;
+          else {
+            if (!m.patrolTarget) m.patrolTarget = pickRandomWalkableTile(map);
+            if (m.patrolTarget) {
+              const gx = m.patrolTarget.x * TILE_SIZE + TILE_SIZE / 2;
+              const gy = m.patrolTarget.y * TILE_SIZE + TILE_SIZE / 2;
+              if (Math.hypot(gx - m.x, gy - m.y) < 16) { m.patrolTarget = null; m.pauseTimer = 0.5; }
+              else { const step = findBfsDirection(map, m.x, m.y, gx, gy); mdx = step.dx; mdy = step.dy; }
+            }
+          }
+        }
+      } else if (m.type === 'charger') {
+        if (m.chargeState === 'stunned') {
+          m.chasing = false;
+          m.chargeTimer -= dt;
+          if (m.chargeTimer <= 0) m.chargeState = 'idle';
+        } else if (m.chargeState === 'windup') {
+          m.chasing = true;
+          m.chargeTimer -= dt;
+          if (m.chargeTimer <= 0) { m.chargeState = 'dashing'; m.chargeTimer = 1.6; }
+        } else if (m.chargeState === 'dashing') {
+          m.chasing = true;
+          mSpeed = 370;
+          mdx = m.chargeDx; mdy = m.chargeDy;
+          m.chargeTimer -= dt;
+          const nx = m.x + mdx * mSpeed * dt;
+          const ny = m.y + mdy * mSpeed * dt;
+          if (!canMoveTo(map, nx, ny, 13) || m.chargeTimer <= 0) {
+            m.chargeState = 'stunned'; m.chargeTimer = 1.8; m.chasing = false;
+            window.soundEngine.playDoor();
+          } else { m.x = nx; m.y = ny; }
+          mdx = 0; mdy = 0;
+        } else {
+          mSpeed = 85;
+          if (canSee && dist < 300) {
+            const ang = Math.atan2(p.y - m.y, p.x - m.x);
+            m.chargeDx = Math.cos(ang); m.chargeDy = Math.sin(ang);
+            m.chargeState = 'windup'; m.chargeTimer = 0.55; m.chasing = true;
+            window.soundEngine.playAlert();
+          } else {
+            if (m.pauseTimer > 0) m.pauseTimer -= dt;
+            else {
+              if (!m.patrolTarget) m.patrolTarget = pickRandomWalkableTile(map);
+              if (m.patrolTarget) {
+                const gx = m.patrolTarget.x * TILE_SIZE + TILE_SIZE / 2;
+                const gy = m.patrolTarget.y * TILE_SIZE + TILE_SIZE / 2;
+                if (Math.hypot(gx - m.x, gy - m.y) < 16) { m.patrolTarget = null; m.pauseTimer = 0.6; }
+                else { const step = findBfsDirection(map, m.x, m.y, gx, gy); mdx = step.dx; mdy = step.dy; }
+              }
+            }
+          }
+        }
+      } else {
+        const detectRadius = playerSprinting ? 310 : 230;
+        if (canSee && dist < detectRadius) {
+          m.chasing = true; m.loseSightTimer = 3.0;
+        } else if (m.chasing) {
+          m.loseSightTimer -= dt * (state.hiding ? 2.2 : 1.0);
+          if (m.loseSightTimer <= 0) m.chasing = false;
+        }
+        mSpeed = m.chasing ? 156 : 85;
+        if (m.chasing && !state.hiding) {
+          const step = findBfsDirection(map, m.x, m.y, p.x, p.y);
+          mdx = step.dx; mdy = step.dy;
+        } else {
+          if (m.pauseTimer > 0) m.pauseTimer -= dt;
+          else {
+            if (!m.patrolTarget) m.patrolTarget = pickRandomWalkableTile(map);
+            if (m.patrolTarget) {
+              const gx = m.patrolTarget.x * TILE_SIZE + TILE_SIZE / 2;
+              const gy = m.patrolTarget.y * TILE_SIZE + TILE_SIZE / 2;
+              if (Math.hypot(gx - m.x, gy - m.y) < 16) { m.patrolTarget = null; m.pauseTimer = 0.6 + Math.random() * 0.8; }
+              else { const step = findBfsDirection(map, m.x, m.y, gx, gy); mdx = step.dx; mdy = step.dy; }
             }
           }
         }
@@ -1180,32 +1329,48 @@
         if (canMoveTo(map, m.x, mny, 12)) m.y = mny;
 
         m.walkTimer += dt * (m.chasing ? 11 : 6);
-        if (m.walkTimer >= 1) {
-          m.walkTimer = 0;
-          m.walkFrame = (m.walkFrame + 1) % 5;
-        }
+        if (m.walkTimer >= 1) { m.walkTimer = 0; m.walkFrame = (m.walkFrame + 1) % 5; }
       }
 
-      // Catch check
-      if (!state.hiding && p.invulnTimer <= 0 && dist < 30) {
-        handleMonsterHit();
+      const canCatch = m.type === 'blind_giant' ? (playerMoving && dist < 38) : (dist < 30);
+      if (!state.hiding && p.invulnTimer <= 0 && m.chargeState !== 'stunned' && !m.frozenByGaze && canCatch) {
+        handleMonsterHit(m);
+        break;
       }
     }
 
+    setChaseMode(mList.some(m => m.chasing));
     updateHud();
   }
 
-  function handleMonsterHit() {
+  function handleMonsterHit(m) {
     if (state.respawning) return;
     const p = state.player;
+    const attacker = m || { type: 'monster1' };
+
+    // NPC vs Monster Interaction: Escorting 한유진!
+    if (state.flags.escortYujin && !state.flags.yujinDead) {
+      state.flags.escortYujin = false;
+      state.flags.yujinDead = true;
+      p.invulnTimer = 3.2;
+      attacker.stunTimer = 2.5;
+      attacker.chasing = false;
+      setChaseMode(false);
+      window.soundEngine.playDamage();
+      showDialogue(
+        '한유진 (2-2반 반장)',
+        '"으아아악!! 뒤... 뒤에 괴물이...!! 어서 도망쳐...!!"\n괴물이 내 대신 유진이를 낚아채 어둠 속으로 끌고 갔다...'
+      );
+      return;
+    }
 
     // Talisman auto-defense!
     if (hasItem('talisman')) {
       const idx = state.items.indexOf('talisman');
       if (idx !== -1) state.items.splice(idx, 1);
       p.invulnTimer = 3.2;
-      state.monster.stunTimer = 3.5;
-      state.monster.chasing = false;
+      attacker.stunTimer = 3.5;
+      attacker.chasing = false;
       setChaseMode(false);
       window.soundEngine.playTalisman();
       const flash = document.getElementById('talisman-flash');
@@ -1227,7 +1392,7 @@
     const cText = document.getElementById('cutin-text');
     const blackout = document.getElementById('blackout-overlay');
     const cutinImg = document.getElementById('cutin-img');
-    cutinImg.src = state.monster.type === 'guard' ? 'assets/guard_portrait.png' : 'assets/monster_portrait.png';
+    cutinImg.src = attacker.type === 'guard' ? 'assets/guard_portrait.png' : 'assets/monster_portrait.png';
     cText.textContent = p.hp <= 0 ? '잡혔다...!' : '크아악!!';
     cutin.classList.remove('hidden');
     state.respawning = true;
@@ -1236,14 +1401,13 @@
       cutin.classList.add('hidden');
       if (p.hp <= 0) {
         state.respawning = false;
-        triggerEnding(state.monster.type === 'guard' ? 'bad_caught_m2' : 'bad_caught_m1');
+        triggerEnding(attacker.type === 'guard' ? 'bad_caught_m2' : 'bad_caught_m1');
       } else {
-        // Blackout -> Respawn in 2-1 classroom
         setChaseMode(false);
         blackout.classList.remove('hidden');
         setTimeout(() => {
           changeMap('classroom_2_1', 8, 6, 'down');
-          state.monster.pendingFollow = null;
+          state.pendingFollow = null;
           p.stamina = 100;
           p.exhausted = false;
           blackout.classList.add('hidden');
@@ -1365,6 +1529,18 @@
       drawNpcCharacter(9 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#1e40af', '#fde68a', '김성호');
     } else if (state.mapId === 'classroom_1_3') {
       drawNpcCharacter(6 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#0f766e', '#fef08a', '박민수');
+    } else if (state.mapId === 'classroom_2_2' && !state.flags.escortYujin && !state.flags.yujinDead && !state.flags.savedYujin) {
+      drawNpcCharacter(6 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#0369a1', '#fde68a', '한유진');
+    } else if (state.mapId === 'study_4f' && state.flags.savedYujin) {
+      drawNpcCharacter(7 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#0369a1', '#fde68a', '한유진');
+    } else if (state.mapId === 'chem_lab' && !state.flags.metTeacher) {
+      drawNpcCharacter(10 * TILE_SIZE + 20, 5 * TILE_SIZE + 20, '#f8fafc', '#fde68a', '최도현T');
+    }
+
+    // Draw Escorted NPC (한유진) following behind player!
+    if (state.flags.escortYujin && !state.flags.yujinDead && !state.hiding) {
+      const off = { up: [0, 26], down: [0, -26], left: [26, 0], right: [-26, 0] }[state.player.dir] || [0, 26];
+      drawNpcCharacter(state.player.x + off[0], state.player.y + off[1], '#0369a1', '#fde68a', '한유진');
     }
 
     // Draw Player (if not hiding)
@@ -1372,9 +1548,11 @@
       drawPlayer(state.player);
     }
 
-    // Draw Monster (only if line-of-sight is clear so opposite wings stay hidden!)
-    if (state.monster.active && hasLineOfSight(map, state.player.x, state.player.y, state.monster.x, state.monster.y)) {
-      drawMonster(state.monster);
+    // Draw Multiple Monsters (only if line-of-sight is clear)
+    for (const m of (state.monsters || [])) {
+      if (hasLineOfSight(map, state.player.x, state.player.y, m.x, m.y)) {
+        drawMonster(m);
+      }
     }
 
     // Nearby interaction prompt
@@ -1400,7 +1578,8 @@
     const pScreenX = state.player.x + camX;
     const pScreenY = state.player.y + camY;
     const boosted = (state.player.flashlightBoost || 0) > 0;
-    const lightRadius = state.hiding ? 95 : (boosted ? 400 : 260);
+    const panicFlicker = (state.player.fear || 0) >= 80 ? (Math.sin(performance.now() * 0.025) * 22) : 0;
+    const lightRadius = state.hiding ? 95 : ((boosted ? 400 : 260) + panicFlicker);
     const darkFactor = boosted ? map.darkness * 0.45 : map.darkness;
     const grad = ctx.createRadialGradient(pScreenX, pScreenY, boosted ? 110 : 55, pScreenX, pScreenY, lightRadius);
     grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
@@ -1484,56 +1663,135 @@
   function drawMonster(m) {
     const x = m.x;
     const y = m.y;
+    const isGiant = m.type === 'blind_giant';
+    const isCharger = m.type === 'charger';
+    const isStalker = m.type === 'stalker';
+    const mutated = m.chasing || m.chargeState === 'dashing' || m.chargeState === 'windup';
+    const nowSec = performance.now() / 1000;
 
     // Shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillStyle = mutated ? 'rgba(120,0,10,0.65)' : 'rgba(0,0,0,0.55)';
     ctx.beginPath();
-    ctx.ellipse(x, y + 16, 14, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 16, isGiant ? 24 : 14, isGiant ? 9 : 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const useGuard = m.type === 'guard';
-    const sheet = useGuard ? guardSheet : monsterSheet;
-    const ready = useGuard ? guardSheetReady : monsterSheetReady;
-
-    if (ready) {
-      // Cell size: 128 x 160
-      let row = 1;
-      let col = m.walkFrame % 2;
-      if (m.chasing && m.walkFrame % 3 === 0) {
-        row = 4; // menacing reach pose!
-        col = m.dir === 'right' ? 3 : 0;
-      } else if (m.dir === 'down') {
-        row = 1;
-        col = m.walkFrame % 2;
-      } else if (m.dir === 'right') {
-        row = 1;
-        col = 2 + (m.walkFrame % 3);
-      } else if (m.dir === 'left') {
-        row = 2;
-        col = m.walkFrame % 5;
-      } else if (m.dir === 'up') {
-        row = 3;
-        col = m.walkFrame % 5;
+    // Grotesque dark tendrils & aura when mutated/chasing
+    if (mutated) {
+      ctx.save();
+      ctx.strokeStyle = isCharger ? 'rgba(249, 115, 22, 0.78)' : isStalker ? 'rgba(192, 132, 252, 0.75)' : 'rgba(220, 38, 38, 0.78)';
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI * 2 * i) / 6 + nowSec * 5;
+        const r = (isGiant ? 36 : 24) + Math.sin(nowSec * 14 + i) * 7;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 16);
+        ctx.lineTo(x + Math.cos(ang) * r, y - 16 + Math.sin(ang) * r);
+        ctx.stroke();
       }
-
-      const dw = 48;
-      const dh = 60;
-      ctx.drawImage(sheet, col * 128, row * 160, 128, 160, x - dw / 2, y - dh + 16, dw, dh);
-    } else {
-      ctx.fillStyle = '#dc2626';
-      ctx.fillRect(x - 14, y - 28, 28, 42);
+      ctx.restore();
     }
 
-    if (m.stunTimer > 0) {
+    const baseW = isGiant ? 74 : 50;
+    const baseH = isGiant ? 94 : 62;
+
+    if (isGiant && giantImgReady) {
+      const stretchX = mutated ? 1.12 + Math.sin(nowSec * 20) * 0.1 : 1;
+      const stretchY = mutated ? 0.94 + Math.cos(nowSec * 16) * 0.08 : 1;
+      const dw = baseW * stretchX;
+      const dh = baseH * stretchY;
+      const jitter = mutated ? Math.sin(nowSec * 32) * 3 : 0;
+      ctx.drawImage(giantImg, x - dw / 2 + jitter, y - dh + 16, dw, dh);
+    } else if (isStalker && stalkerImgReady) {
+      const bob = Math.sin(nowSec * 4) * 3;
+      const dw = 52;
+      const dh = 66;
+      ctx.globalAlpha = m.frozenByGaze ? 0.72 : 0.96;
+      ctx.drawImage(stalkerImg, x - dw / 2, y - dh + 16 + bob, dw, dh);
+      ctx.globalAlpha = 1;
+    } else if (isCharger && chargerImgReady) {
+      const stretchX = mutated ? 1.18 + Math.sin(nowSec * 24) * 0.12 : 1;
+      const dw = 54 * stretchX;
+      const dh = 64;
+      const jitter = mutated ? Math.sin(nowSec * 36) * 4 : 0;
+      ctx.drawImage(chargerImg, x - dw / 2 + jitter, y - dh + 16, dw, dh);
+    } else {
+      const useGuard = m.type === 'guard';
+      const sheet = useGuard ? guardSheet : monsterSheet;
+      const ready = useGuard ? guardSheetReady : monsterSheetReady;
+
+      if (ready) {
+        let row = 1;
+        let col = m.walkFrame % 2;
+        if (isCharger && m.chargeState === 'windup') {
+          row = 6; col = 3;
+        } else if (mutated) {
+          row = 4; col = m.dir === 'right' ? 3 : (m.walkFrame % 3);
+        } else if (m.dir === 'down') {
+          row = 1; col = m.walkFrame % 2;
+        } else if (m.dir === 'right') {
+          row = 1; col = 2 + (m.walkFrame % 3);
+        } else if (m.dir === 'left') {
+          row = 2; col = m.walkFrame % 5;
+        } else if (m.dir === 'up') {
+          row = 3; col = m.walkFrame % 5;
+        }
+
+        if (mutated) {
+          const stretchX = 1.15 + Math.sin(nowSec * 22) * 0.14;
+          const stretchY = 0.9 + Math.cos(nowSec * 18) * 0.12;
+          const dw = baseW * stretchX;
+          const dh = baseH * stretchY;
+          const slices = 5;
+          for (let s = 0; s < slices; s++) {
+            const sy = s * (160 / slices);
+            const sh = 160 / slices;
+            const dy = (y - dh + 16) + s * (dh / slices);
+            const dsh = dh / slices;
+            const jitter = Math.sin(nowSec * 36 + s * 2.1) * 4.5;
+            ctx.drawImage(sheet, col * 128, row * 160 + sy, 128, sh, x - dw / 2 + jitter, dy, dw, dsh);
+          }
+          ctx.fillStyle = '#ff0033';
+          ctx.shadowColor = '#ff0033';
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.arc(x - 5, y - dh + 28, 2.5, 0, Math.PI * 2);
+          ctx.arc(x + 5, y - dh + 28, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        } else {
+          ctx.drawImage(sheet, col * 128, row * 160, 128, 160, x - baseW / 2, y - baseH + 16, baseW, baseH);
+        }
+      } else {
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(x - 14, y - 28, 28, 42);
+      }
+    }
+
+    if (m.stunTimer > 0 || m.chargeState === 'stunned') {
       ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(m.chargeState === 'stunned' ? '💫 벽 충돌 기절!' : '⚡ 경직!', x, y - baseH + 4);
+    } else if (isStalker && m.frozenByGaze) {
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('👁️ 응시 중 (정지)', x, y - baseH + 4);
+    } else if (isCharger && m.chargeState === 'windup') {
+      ctx.fillStyle = '#fb923c';
       ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('⚡ 경직!', x, y - 48);
+      ctx.fillText('! 돌진 준비 !', x, y - baseH + 4);
+    } else if (isGiant && !m.chasing && Math.hypot(state.player.x - x, state.player.y - y) < 220) {
+      ctx.fillStyle = '#c084fc';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🤫 움직이지 마!', x, y - baseH + 4);
     } else if (m.chasing) {
       ctx.fillStyle = '#ef4444';
       ctx.font = 'bold 20px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('!', x, y - 48);
+      ctx.fillText('!', x, y - baseH + 4);
     }
   }
 
@@ -1585,14 +1843,25 @@
     }
 
     cluesList.innerHTML = '';
-    if (state.clues.length === 0) {
-      cluesList.innerHTML = '<div style="color:#64748b;font-size:13px;">아직 수집한 진실의 쪽지가 없습니다.</div>';
+    const seenM = state.flags.seenMonsters || [];
+    if (state.clues.length === 0 && seenM.length === 0) {
+      cluesList.innerHTML = '<div style="color:#64748b;font-size:13px;">아직 수집한 진실의 쪽지나 목격 기록이 없습니다.</div>';
     } else {
       state.clues.forEach((id) => {
         const cl = CLUES[id];
+        if (!cl) return;
         const div = document.createElement('div');
         div.className = 'clue-entry';
         div.innerHTML = `<h4>${cl.title}</h4><p>${cl.text}</p>`;
+        cluesList.appendChild(div);
+      });
+      seenM.forEach((mType) => {
+        const lore = typeof MONSTER_LORE !== 'undefined' && MONSTER_LORE[mType];
+        if (!lore) return;
+        const div = document.createElement('div');
+        div.className = 'clue-entry';
+        div.style.borderLeftColor = '#f87171';
+        div.innerHTML = `<h4 style="color:#f87171;">${lore.title}</h4><p>${lore.text}</p>`;
         cluesList.appendChild(div);
       });
     }
@@ -1642,7 +1911,7 @@
     // School overview zones
     const zones = [
       { title: '본관 5층 (3학년동)', ids: ['hallway_5f', 'classroom_3_1', 'classroom_3_3', 'study_5f'], desc: '3-1반, 3-3반(김성호 선배), 5층 자습실' },
-      { title: '본관 4층 (2학년동)', ids: ['classroom_2_1', 'hallway_4f', 'classroom_2_4', 'classroom_2_7', 'study_4f'], desc: '2-1반~2-7반, 2-4반(괴담), 4층 자습실' },
+      { title: '본관 4층 (2학년동)', ids: ['classroom_2_1', 'hallway_4f', 'classroom_2_2', 'classroom_2_4', 'classroom_2_7', 'study_4f'], desc: '2-1반~2-7반, 2-2반(한유진), 2-4반(괴담), 4층 자습실' },
       { title: '본관 3층 (1학년·과학동)', ids: ['hallway_3f', 'classroom_1_1', 'classroom_1_3', 'study_3f', 'physics_lab', 'chem_lab'], desc: '1-1반, 1-3반(박민수), 3층 자습실, 물리지학·생명화학실' },
       { title: '본관 2층 (예체능·과학동)', ids: ['hallway_2f', 'art_room', 'infirmary', 'restroom_2f', 'digital_lab', 'info_lab', 'smart_lab'], desc: '미술실, 보건실, 디지털/정보/지능형과학실' },
       { title: '본관 1층 & 지하', ids: ['hallway_1f', 'teachers_office', 'basement'], desc: '현관 로비(경비아저씨), 교무실, 지하 보일러실' },
