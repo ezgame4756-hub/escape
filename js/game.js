@@ -580,6 +580,18 @@
     }
     setChaseMode(false);
     updateHud();
+
+    // Auto-complete 한유진 escort immediately upon entering 4층 자습실!
+    if (mapId === 'study_4f' && state.flags.escortYujin && !state.flags.savedYujin && !state.flags.yujinDead) {
+      state.flags.escortYujin = false;
+      state.flags.savedYujin = true;
+      addItem('medkit');
+      addItem('sports_drink');
+      showDialogue(
+        '한유진 (2-2반 반장)',
+        '"와... 드디어 자습실에 무사히 도착했어! 정말 고마워!!\n이건 내가 챙겨뒀던 [보건실 구급상자]랑 [자판기 이온음료]야. 꼭 살아 나가자!"'
+      );
+    }
   }
 
   function setChaseMode(chasing) {
@@ -1195,6 +1207,8 @@
         const inst = makeMonsterInstance(state.pendingFollow.type, state.pendingFollow.x, state.pendingFollow.y);
         inst.chasing = !state.hiding;
         inst.loseSightTimer = 3.0;
+        inst.isFollower = true;
+        inst.leaveTimer = 7.5;
         if (!state.monsters) state.monsters = [];
         state.monsters.push(inst);
         state.pendingFollow = null;
@@ -1205,7 +1219,21 @@
 
     // Multiple Monsters AI
     const mList = state.monsters || [];
-    for (const m of mList) {
+    for (let i = mList.length - 1; i >= 0; i--) {
+      const m = mList[i];
+      if (m.isFollower && !map.hasMonster) {
+        if (!m.chasing) {
+          m.leaveTimer = (m.leaveTimer || 0) - dt;
+          if (m.leaveTimer <= 0) {
+            mList.splice(i, 1);
+            window.soundEngine.playDoor();
+            showToast('🚪 괴물이 방 안을 둘러보다 밖으로 나갔다!');
+            continue;
+          }
+        } else {
+          m.leaveTimer = Math.max(m.leaveTimer || 0, 5.5);
+        }
+      }
       if (m.stunTimer > 0) {
         m.stunTimer = Math.max(0, m.stunTimer - dt);
         m.chasing = false;
